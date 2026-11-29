@@ -158,8 +158,78 @@ Camera hardware and capture, OpenFileDialog/image decoding, Haar detection,
 rectangles, sample storage, LBPH training, predictions, model deletion, and
 authentic screenshots remain planned. No hardware camera test was run.
 
-### Remaining PR #01 tasks
+### Completion
 
-1. Commit and push the confirmed CI evidence.
-2. Verify the evidence-only commit's final head CI.
-3. Stop for user review without merging PR #2.
+PR #2 passed final-head CI and was merged into `main` on 2026-11-27 as commit
+`0b1229047b4199fd2a96068d7c6549e99f873455` after user review.
+
+## PR #02 — Add camera and image input
+
+- **Date:** 2026-11-27–2026-11-29 (Asia/Riyadh)
+- **Branch:** `feat/camera-and-images`
+- **Objective:** implement visible, cancellable camera capture and validated
+  local-image preview while preserving the Core boundary and deferring all face
+  detection, recognition, dataset, training, and persistence work.
+- **Pull request:** Pending until the validated commits are pushed.
+- **Commits:**
+  - `f73e4f824abc5606ec20700d178675c777204e72` — camera and local-image production code
+  - `d0a0b71f6a92ca43bf2dadd6ed108f6028939888` — deterministic Core and integration tests
+
+### Implemented changes
+
+- Added a Core `ICameraService` contract and immutable copied `PreviewFrame`
+  payload containing managed PNG bytes and dimensions.
+- Added `ImageLoading` state/transitions and command availability, including
+  invalid-operation protection while a source is changing.
+- Added Infrastructure-owned OpenCV camera capture with cancellable background
+  reads, deterministic `VideoCapture`/`Mat` cleanup, typed failures, idempotent
+  stop, and an internal hardware-free test seam.
+- Added local image validation and decoding for JPEG, PNG, and BMP files up to
+  25 MiB, with distinct missing, permission, empty, unsupported, oversized, and
+  corrupt-image errors.
+- Connected MainForm Start, Stop, Select, Clear, camera-fault recovery, latest-
+  frame UI dispatch, bitmap replacement, and form-close cleanup with Turkish
+  feedback.
+- Kept face count at zero and label/distance unavailable; no detector,
+  rectangle, recognition, sample saving, model, or automatic persistence was
+  introduced.
+- Added deterministic Core and native integration coverage without requiring a
+  physical camera, photograph, private dataset, network, or mutable developer
+  data.
+
+### Problems and solutions
+
+An existing Core test transitioned directly from Idle to ImageLoaded. The new
+explicit loading state intentionally disallows that shortcut, so the test was
+updated to use Idle -> ImageLoading -> ImageLoaded.
+
+The manual foreground check could not open the default physical camera. The app
+showed its Turkish failure state, stayed responsive, and recovered to Idle
+through Clear; this is evidence for failure handling only. The Windows common
+file dialog opened and cancelled normally, but UI automation could not reliably
+select a file through that system dialog. Consequently, successful live camera
+preview and interactive selected-image display remain “Not run,” while decoding
+and lifecycle behavior are covered by automated tests. Generated non-biometric
+manual test files and temporary visual material were deleted.
+
+### Commands and actual results
+
+| Command/check | Result |
+|---|---|
+| `dotnet restore FaceRecognition.slnx` | Passed; all projects up to date |
+| `dotnet format ... --verify-no-changes --no-restore` | Passed; exit code 0 |
+| `dotnet build ... --configuration Release --no-restore` | Passed; 0 warnings, 0 errors |
+| `dotnet test ... --configuration Release --no-build` | Passed; Core 21/21 and integration 14/14 |
+| Camera service lifecycle | Passed with fake captures, including failures and repeated/idempotent stop |
+| Image decoding/validation | Passed for generated JPEG/PNG/BMP and five invalid-input categories |
+| Visible camera failure/recovery | Passed; default camera unavailable, error displayed, UI responsive, Clear recovered |
+| Successful live camera preview | Not run/unavailable on the test machine |
+| Interactive image display | Not run; common-dialog automation could not complete file selection |
+| Temporary/private artifacts | Deleted; none retained or tracked |
+| GitHub Actions | Pending until PR #02 is opened |
+
+### Scope deliberately deferred
+
+Haar assets and face detection, rectangles, voluntary sample storage and
+deletion, LBPH training and prediction, labels/distances, camera selection,
+authentic screenshots, and final hardware acceptance remain later-phase work.

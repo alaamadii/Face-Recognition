@@ -116,3 +116,33 @@
   scaling, and makes the interface explainable.
 - **Consequences:** Visual behavior needs manual Windows validation; pixel-level
   UI tests remain intentionally excluded.
+
+## ADR-010 — Managed encoded preview boundary
+
+- **Status:** Accepted
+- **Context:** Camera and image frames originate as native OpenCV objects, but
+  Core must remain independent of OpenCV, drawing, WinForms, paths, and native
+  ownership rules.
+- **Alternatives:** expose `Mat`; expose `Bitmap`; copy raw pixel buffers; carry
+  encoded managed bytes and dimensions.
+- **Decision:** Copy frames into immutable managed PNG payloads with width and
+  height before crossing the Core-facing contract.
+- **Rationale:** Ownership is explicit, payloads are easy to test, and native
+  resources can be disposed entirely within Infrastructure.
+- **Consequences:** PNG encoding costs CPU per camera frame. PR #02 accepts this
+  educational tradeoff and bounds UI work by keeping only the latest frame.
+
+## ADR-011 — Bounded source input and latest-frame UI dispatch
+
+- **Status:** Accepted
+- **Context:** Camera callbacks can outpace WinForms painting, and arbitrarily
+  large or malformed local images can harm responsiveness.
+- **Alternatives:** queue every frame; use a timer; latest-frame replacement;
+  accept any decoder-supported file size.
+- **Decision:** Capture on a cancellable worker, retain only one pending frame,
+  and marshal one callback at a time to the UI thread. Accept `.jpg`, `.jpeg`,
+  `.png`, and `.bmp` files up to 25 MiB after content decoding succeeds.
+- **Rationale:** Work remains bounded and failure messages can be specific while
+  keeping the implementation small and explainable.
+- **Consequences:** Intermediate camera frames may be dropped by design; other
+  formats and oversized files are rejected rather than guessed or downsampled.

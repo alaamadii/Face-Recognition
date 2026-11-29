@@ -6,9 +6,9 @@ Face Recognition Studio is a local Windows desktop demonstration for YMH219.
 It will display camera or image input, detect and mark faces, and predict labels
 from a small voluntary local dataset. It is not a production biometric system.
 
-PR #01 adds the application interface without implementing camera or computer
-vision operations. Status values below are **Implemented**, **Planned**,
-**Manual**, or **Hardware-dependent**.
+PR #02 adds camera and local-image input without detection or recognition.
+Status values below distinguish implementation, automated evidence, manual
+evidence, planned work, and hardware-dependent checks.
 
 ## 2. Actors and scenarios
 
@@ -29,20 +29,20 @@ in the foreground.
 
 | ID | Requirement | Acceptance criterion | Current status |
 |---|---|---|---|
-| FR-001 | Display a webcam frame or selected image in a PictureBox. | Foreground preview visibly matches the chosen source. | Planned, PR #02 |
+| FR-001 | Display a webcam frame or selected image in a PictureBox. | Foreground preview visibly matches the chosen source. | Implemented PR #02; image decoding automated; physical preview acceptance pending |
 | FR-002 | Detect every visible face and draw rectangles. | A verified image with multiple faces shows one rectangle per detected face. | Planned, PR #03 |
 | FR-003 | Recognize at least two voluntary labels. | A locally trained model accepts two valid classes and produces experimental predictions. | Planned, PR #04 |
 | FR-004 | Display predicted label and score where available. | Each prediction shows a label and LBPH distance clearly identified as distance. | Planned, PR #04 |
-| FR-005 | Provide Camera Start. | User action opens an available camera once and shows active state. | Control implemented; operation planned PR #02 |
-| FR-006 | Provide Camera Stop. | Stop ends capture and releases native resources without closing the app. | Control/state implemented; operation planned PR #02 |
-| FR-007 | Provide Select Image. | Supported image selection stops conflicting capture and displays the image. | Control implemented; operation planned PR #02 |
-| FR-008 | Show understandable camera/model errors. | Missing/busy camera and missing/invalid model produce actionable feedback without a crash. | Planned, PRs #02–#05 |
+| FR-005 | Provide Camera Start. | User action opens an available camera once and shows active state. | Implemented and service-tested PR #02; successful physical open pending |
+| FR-006 | Provide Camera Stop. | Stop ends capture and releases native resources without closing the app. | Implemented and service-tested PR #02; hardware repetition pending |
+| FR-007 | Provide Select Image. | Supported image selection stops conflicting capture and displays the image. | Implemented and integration-tested PR #02; interactive display acceptance pending |
+| FR-008 | Show understandable camera/model errors. | Missing/busy camera and missing/invalid model produce actionable feedback without a crash. | Camera/image errors implemented PR #02; model errors planned |
 | FR-009 | Use a C# OpenCV library. | Full OpenCvSharp Windows runtime loads in an automated smoke test. | Implemented in foundation; feature use planned |
 | FR-010 | Use Windows Forms and PictureBox. | Application is WinForms; the recognition screen uses PictureBox. | Implemented and manually verified PR #01 |
-| FR-011 | Clear the preview. | Clear returns to a safe idle display and disposes the prior image. | UI/disposal path implemented; source integration planned PR #02 |
+| FR-011 | Clear the preview. | Clear returns to a safe idle display and disposes the prior image. | Implemented PR #02; camera-fault recovery manually verified |
 | FR-012 | Manage voluntary samples explicitly. | Add/delete actions require user choice; no background collection occurs. | Planned, PR #04 |
 | FR-013 | Delete local biometric state. | User can remove samples, metadata, and trained model with confirmation. | Planned, PR #04 |
-| FR-014 | Prevent conflicting operations. | Camera/image/training commands are enabled only in valid states. | Capability mapping implemented/tested and wired to UI |
+| FR-014 | Prevent conflicting operations. | Camera/image/training commands are enabled only in valid states. | Camera/image state mapping implemented, tested, and wired to UI |
 
 ## 4. Non-functional requirements
 
@@ -82,7 +82,7 @@ in the foreground.
 
 | Requirement | Planned implementation | Verification evidence |
 |---|---|---|
-| FR-001, FR-005–007, FR-011 | MainForm, CameraService, ImageService | PR #02 tests and manual camera record |
+| FR-001, FR-005–007, FR-011 | MainForm, CameraService, ImageService | PR #02 Core/integration tests; manual unavailable-camera recovery; live hardware/image display pending |
 | FR-002 | FaceDetectionService and overlay renderer | PR #03 deterministic image tests |
 | FR-003, FR-004 | DatasetService, TrainingService, FaceRecognitionService | PR #04 tests with consented local manual samples |
 | FR-008 | Service result/error mapping and UI feedback | PRs #02–#05 negative tests |
@@ -113,3 +113,19 @@ in the foreground.
 - Camera/image requests explain that integration is deferred and never display a
   fabricated active or successful state.
 - Camera, image loading, detection, training, and recognition remain incomplete.
+
+## 10. PR #02 acceptance
+
+- Camera opening and frame reads run away from the UI thread; UI updates are
+  marshalled to the form thread through a latest-frame-only queue.
+- Stop and form close cancel work, await capture completion, and release native
+  camera/frame resources deterministically.
+- JPEG, PNG, and BMP files up to 25 MiB are validated and decoded locally;
+  missing, empty, unsupported, oversized, and corrupt inputs are rejected.
+- Core contracts use copied managed PNG bytes and dimensions, never OpenCV,
+  drawing, WinForms, native handles, or filesystem paths.
+- Camera service tests use test doubles and never require CI camera hardware.
+- Detection, rectangles, dataset storage, training, and recognition are absent.
+- The 2026-11-27 manual check confirmed understandable default-camera failure,
+  responsive recovery, and no crash. A successful live preview and interactive
+  image-display acceptance check remain pending.
