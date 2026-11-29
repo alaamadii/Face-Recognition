@@ -1,9 +1,11 @@
+using System.Threading.Channels;
 using FaceRecognition.App.Presentation;
 using FaceRecognition.Core.Interfaces;
 using FaceRecognition.Core.Models;
 using FaceRecognition.Core.States;
 using FaceRecognition.Core.Validation;
 using FaceRecognition.Infrastructure.Camera;
+using FaceRecognition.Infrastructure.Detection;
 using FaceRecognition.Infrastructure.Imaging;
 
 namespace FaceRecognition.App.Forms;
@@ -12,25 +14,36 @@ namespace FaceRecognition.App.Forms;
 public partial class MainForm : Form
 {
     private const int DefaultCameraIndex = 0;
+    private const string CascadeFileName = "haarcascade_frontalface_default.xml";
 
     private readonly ICameraService cameraService;
     private readonly ImageService imageService;
-    private readonly object pendingFrameLock = new();
+    private readonly IFaceDetectionService faceDetectionService;
+    private readonly CancellationTokenSource formLifetimeCancellation = new();
+    private readonly object cameraPipelineLock = new();
     private ApplicationState applicationState = ApplicationState.Idle;
-    private PreviewFrame? pendingCameraFrame;
-    private bool frameDispatchScheduled;
+    private Channel<PreviewFrame>? cameraFrameChannel;
+    private CancellationTokenSource? cameraDetectionCancellation;
+    private Task? cameraDetectionTask;
     private bool shutdownInProgress;
     private bool shutdownComplete;
 
     public MainForm()
-        : this(new CameraService(), new ImageService())
+        : this(
+            new CameraService(),
+            new ImageService(),
+            new FaceDetectionService(GetCascadePath()))
     {
     }
 
-    internal MainForm(ICameraService cameraService, ImageService imageService)
+    internal MainForm(
+        ICameraService cameraService,
+        ImageService imageService,
+        IFaceDetectionService faceDetectionService)
     {
         this.cameraService = cameraService ?? throw new ArgumentNullException(nameof(cameraService));
         this.imageService = imageService ?? throw new ArgumentNullException(nameof(imageService));
+        this.faceDetectionService = faceDetectionService ?? throw new ArgumentNullException(nameof(faceDetectionService));
 
         InitializeComponent();
         cameraService.FrameReady += CameraService_FrameReady;
@@ -82,10 +95,11 @@ public partial class MainForm : Form
         ApplicationMode previousMode = applicationState.Mode;
         ApplyApplicationState(applicationState.TransitionTo(ApplicationMode.CameraStarting));
         SetFeedback("Kamera başlatılıyor. Cihaz erişimi bekleniyor.", FeedbackTone.Information);
+        StartCameraDetectionPipeline();
 
         try
         {
-            await cameraService.StartAsync(DefaultCameraIndex);
+            await cameraService.StartAsync(DefaultCameraIndex, formLifetimeCancellation.Token);
             if (shutdownInProgress)
             {
                 return;
@@ -94,6 +108,7 @@ public partial class MainForm : Form
             if (applicationState.Mode is not ApplicationMode.CameraStarting)
             {
                 await cameraService.StopAsync();
+                await StopCameraDetectionPipelineAsync();
                 return;
             }
 
@@ -104,7 +119,9 @@ public partial class MainForm : Form
             }
 
             ApplyApplicationState(applicationState.TransitionTo(ApplicationMode.CameraActive));
-            SetFeedback("Kamera aktif. Önizleme yalnızca bu uygulama penceresinde gösteriliyor.", FeedbackTone.Success);
+            SetFeedback(
+                "Kamera aktif. Yeşil çerçeveler deneysel yüz algılama bölgeleridir.",
+                FeedbackTone.Success);
         }
         catch (OperationCanceledException) when (shutdownInProgress)
         {
@@ -112,17 +129,26 @@ public partial class MainForm : Form
         }
         catch (CameraException exception)
         {
+            await StopCameraDetectionPipelineAsync();
             EnterFaultedState(GetCameraErrorMessage(exception));
         }
         catch (Exception exception)
         {
+            await StopCameraDetectionPipelineAsync();
             EnterFaultedState($"Kamera başlatılamadı: {exception.Message}");
         }
     }
 
     private async void StopCameraButton_Click(object? sender, EventArgs e)
     {
-        await StopCameraAsync(showFeedback: true);
+        try
+        {
+            await StopCameraAsync(showFeedback: true);
+        }
+        catch (Exception exception)
+        {
+            EnterFaultedState($"Kamera durdurulamadı: {exception.Message}");
+        }
     }
 
     private async void SelectImageButton_Click(object? sender, EventArgs e)
@@ -144,22 +170,26 @@ public partial class MainForm : Form
         }
 
         ApplyApplicationState(applicationState.TransitionTo(ApplicationMode.ImageLoading));
-        SetFeedback("Seçilen görüntü doğrulanıyor ve yükleniyor.", FeedbackTone.Information);
+        SetFeedback("Görüntü yükleniyor ve yerel olarak yüz bölgeleri aranıyor.", FeedbackTone.Information);
 
         try
         {
-            PreviewFrame frame = await imageService.LoadAsync(dialog.FileName);
+            CancellationToken cancellationToken = formLifetimeCancellation.Token;
+            PreviewFrame frame = await imageService.LoadAsync(dialog.FileName, cancellationToken);
+            FaceDetectionResult detection = await faceDetectionService.DetectAsync(frame, cancellationToken);
+            Bitmap bitmap = await Task.Run(() => FaceOverlayRenderer.CreateBitmap(detection), cancellationToken);
+
             if (shutdownInProgress)
             {
+                bitmap.Dispose();
                 return;
             }
 
-            Bitmap bitmap = PreviewFrameBitmapConverter.CreateBitmap(frame);
             ReplacePreviewImage(bitmap);
-            ResetRecognitionDisplay();
+            UpdateDetectedFaces(detection.Regions.Count);
             ApplyApplicationState(applicationState.TransitionTo(ApplicationMode.ImageLoaded));
             SetFeedback(
-                $"Görüntü yüklendi ({frame.Width} × {frame.Height}). Algılama PR #03 kapsamında eklenecek.",
+                CreateDetectionFeedback(detection.Regions.Count, frame.Width, frame.Height),
                 FeedbackTone.Success);
         }
         catch (OperationCanceledException) when (shutdownInProgress)
@@ -170,15 +200,18 @@ public partial class MainForm : Form
         {
             EnterFaultedState(GetImageErrorMessage(exception));
         }
+        catch (FaceDetectionException exception)
+        {
+            EnterFaultedState(GetFaceDetectionErrorMessage(exception));
+        }
         catch (Exception exception)
         {
-            EnterFaultedState($"Görüntü yüklenemedi: {exception.Message}");
+            EnterFaultedState($"Görüntü işlenemedi: {exception.Message}");
         }
     }
 
     private void ClearPreviewButton_Click(object? sender, EventArgs e)
     {
-        ClearPendingCameraFrame();
         ReplacePreviewImage(null);
         ResetRecognitionDisplay();
 
@@ -188,38 +221,25 @@ public partial class MainForm : Form
         }
 
         ApplyApplicationState(applicationState);
-        SetFeedback("Önizleme ve geçici sonuçlar temizlendi.", FeedbackTone.Success);
+        SetFeedback("Önizleme ve geçici algılama sonuçları temizlendi.", FeedbackTone.Success);
     }
 
     private void CameraService_FrameReady(object? sender, CameraFrameEventArgs e)
     {
-        bool shouldSchedule;
+        ChannelWriter<PreviewFrame>? writer;
 
-        lock (pendingFrameLock)
+        lock (cameraPipelineLock)
         {
-            if (shutdownInProgress || applicationState.Mode is not (ApplicationMode.CameraStarting or ApplicationMode.CameraActive))
+            if (shutdownInProgress ||
+                applicationState.Mode is not (ApplicationMode.CameraStarting or ApplicationMode.CameraActive))
             {
                 return;
             }
 
-            pendingCameraFrame = e.Frame;
-            shouldSchedule = !frameDispatchScheduled;
-            frameDispatchScheduled = true;
+            writer = cameraFrameChannel?.Writer;
         }
 
-        if (!shouldSchedule)
-        {
-            return;
-        }
-
-        try
-        {
-            BeginInvoke(ProcessLatestCameraFrame);
-        }
-        catch (InvalidOperationException)
-        {
-            ClearPendingCameraFrame();
-        }
+        writer?.TryWrite(e.Frame);
     }
 
     private void CameraService_Faulted(object? sender, CameraFaultedEventArgs e)
@@ -239,52 +259,148 @@ public partial class MainForm : Form
         }
     }
 
-    private void ProcessLatestCameraFrame()
+    private void StartCameraDetectionPipeline()
     {
-        PreviewFrame? frame;
-
-        lock (pendingFrameLock)
+        lock (cameraPipelineLock)
         {
-            frame = pendingCameraFrame;
-            pendingCameraFrame = null;
+            if (cameraDetectionTask is not null)
+            {
+                throw new InvalidOperationException("A camera detection pipeline is already active.");
+            }
+
+            Channel<PreviewFrame> channel = Channel.CreateBounded<PreviewFrame>(new BoundedChannelOptions(1)
+            {
+                FullMode = BoundedChannelFullMode.DropOldest,
+                SingleReader = true,
+                SingleWriter = false,
+            });
+            CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(
+                formLifetimeCancellation.Token);
+            cameraFrameChannel = channel;
+            cameraDetectionCancellation = cancellation;
+            cameraDetectionTask = Task.Run(
+                () => ProcessCameraFramesAsync(channel.Reader, cancellation.Token),
+                CancellationToken.None);
+        }
+    }
+
+    private async Task ProcessCameraFramesAsync(
+        ChannelReader<PreviewFrame> reader,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await foreach (PreviewFrame frame in reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+            {
+                FaceDetectionResult detection = await faceDetectionService
+                    .DetectAsync(frame, cancellationToken)
+                    .ConfigureAwait(false);
+                Bitmap bitmap = FaceOverlayRenderer.CreateBitmap(detection);
+                await ApplyCameraDetectionAsync(bitmap, detection.Regions.Count, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Expected when capture stops or the form closes.
+        }
+        catch (FaceDetectionException exception)
+        {
+            PostFaceDetectionFault(exception);
+        }
+        catch (Exception exception)
+        {
+            PostFaceDetectionFault(new FaceDetectionException(
+                FaceDetectionFailureKind.ProcessingFailed,
+                "The camera frame could not be processed.",
+                exception));
+        }
+    }
+
+    private Task ApplyCameraDetectionAsync(
+        Bitmap bitmap,
+        int detectedFaceCount,
+        CancellationToken cancellationToken)
+    {
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationTokenRegistration registration = cancellationToken.Register(
+            () => completion.TrySetCanceled(cancellationToken));
+
+        try
+        {
+            BeginInvoke(() =>
+            {
+                try
+                {
+                    if (cancellationToken.IsCancellationRequested ||
+                        shutdownInProgress ||
+                        applicationState.Mode is not (ApplicationMode.CameraStarting or ApplicationMode.CameraActive))
+                    {
+                        bitmap.Dispose();
+                    }
+                    else
+                    {
+                        ReplacePreviewImage(bitmap);
+                        UpdateDetectedFaces(detectedFaceCount);
+                    }
+
+                    completion.TrySetResult();
+                }
+                catch (Exception exception)
+                {
+                    bitmap.Dispose();
+                    completion.TrySetException(exception);
+                }
+                finally
+                {
+                    registration.Dispose();
+                }
+            });
+        }
+        catch (InvalidOperationException exception)
+        {
+            registration.Dispose();
+            bitmap.Dispose();
+            completion.TrySetException(exception);
         }
 
-        if (frame is not null &&
-            !shutdownInProgress &&
-            applicationState.Mode is ApplicationMode.CameraStarting or ApplicationMode.CameraActive)
+        return completion.Task;
+    }
+
+    private void PostFaceDetectionFault(FaceDetectionException exception)
+    {
+        if (shutdownInProgress || IsDisposed)
         {
-            try
-            {
-                ReplacePreviewImage(PreviewFrameBitmapConverter.CreateBitmap(frame));
-            }
-            catch (ArgumentException)
-            {
-                _ = HandleCameraFaultAsync(new CameraException(
-                    CameraFailureKind.Unexpected,
-                    "The camera returned an invalid preview frame."));
-            }
+            return;
         }
 
-        bool scheduleNext;
-        lock (pendingFrameLock)
+        try
         {
-            scheduleNext = pendingCameraFrame is not null && !shutdownInProgress;
-            if (!scheduleNext)
-            {
-                frameDispatchScheduled = false;
-            }
+            BeginInvoke(() => _ = HandleFaceDetectionFaultAsync(exception));
         }
-
-        if (scheduleNext)
+        catch (InvalidOperationException)
         {
-            BeginInvoke(ProcessLatestCameraFrame);
+            // The window is already closing and will dispose the pipeline.
+        }
+    }
+
+    private async Task HandleFaceDetectionFaultAsync(FaceDetectionException exception)
+    {
+        await cameraService.StopAsync();
+        await StopCameraDetectionPipelineAsync();
+        ReplacePreviewImage(null);
+        ResetRecognitionDisplay();
+
+        if (applicationState.Mode is ApplicationMode.CameraStarting or ApplicationMode.CameraActive)
+        {
+            EnterFaultedState(GetFaceDetectionErrorMessage(exception));
         }
     }
 
     private async Task HandleCameraFaultAsync(CameraException exception)
     {
         await cameraService.StopAsync();
-        ClearPendingCameraFrame();
+        await StopCameraDetectionPipelineAsync();
         ReplacePreviewImage(null);
         ResetRecognitionDisplay();
 
@@ -296,8 +412,15 @@ public partial class MainForm : Form
 
     private async Task StopCameraAsync(bool showFeedback)
     {
-        await cameraService.StopAsync();
-        ClearPendingCameraFrame();
+        try
+        {
+            await cameraService.StopAsync();
+        }
+        finally
+        {
+            await StopCameraDetectionPipelineAsync();
+        }
+
         ReplacePreviewImage(null);
         ResetRecognitionDisplay();
 
@@ -308,12 +431,52 @@ public partial class MainForm : Form
 
         if (showFeedback)
         {
-            SetFeedback("Kamera durduruldu ve cihaz serbest bırakıldı.", FeedbackTone.Success);
+            SetFeedback("Kamera durduruldu; görüntü ve algılama kaynakları serbest bırakıldı.", FeedbackTone.Success);
+        }
+    }
+
+    private async Task StopCameraDetectionPipelineAsync()
+    {
+        Channel<PreviewFrame>? channel;
+        CancellationTokenSource? cancellation;
+        Task? processingTask;
+
+        lock (cameraPipelineLock)
+        {
+            channel = cameraFrameChannel;
+            cancellation = cameraDetectionCancellation;
+            processingTask = cameraDetectionTask;
+            cameraFrameChannel = null;
+            cameraDetectionCancellation = null;
+            cameraDetectionTask = null;
+        }
+
+        if (processingTask is null)
+        {
+            return;
+        }
+
+        channel?.Writer.TryComplete();
+        cancellation?.Cancel();
+
+        try
+        {
+            await processingTask;
+        }
+        catch (OperationCanceledException) when (cancellation?.IsCancellationRequested is true)
+        {
+            // Expected cooperative shutdown.
+        }
+        finally
+        {
+            cancellation?.Dispose();
         }
     }
 
     private async Task CompleteShutdownAsync()
     {
+        formLifetimeCancellation.Cancel();
+
         try
         {
             await StopCameraAsync(showFeedback: false);
@@ -329,12 +492,19 @@ public partial class MainForm : Form
             }
             finally
             {
-                ClearPendingCameraFrame();
-                ReplacePreviewImage(null);
-                shutdownComplete = true;
-                if (!IsDisposed && IsHandleCreated)
+                try
                 {
-                    BeginInvoke(Close);
+                    await faceDetectionService.DisposeAsync();
+                }
+                finally
+                {
+                    formLifetimeCancellation.Dispose();
+                    ReplacePreviewImage(null);
+                    shutdownComplete = true;
+                    if (!IsDisposed && IsHandleCreated)
+                    {
+                        BeginInvoke(Close);
+                    }
                 }
             }
         }
@@ -349,15 +519,6 @@ public partial class MainForm : Form
         }
 
         ApplyApplicationState(applicationState.TransitionTo(ApplicationMode.Faulted, message));
-    }
-
-    private void ClearPendingCameraFrame()
-    {
-        lock (pendingFrameLock)
-        {
-            pendingCameraFrame = null;
-            frameDispatchScheduled = false;
-        }
     }
 
     private void ApplyApplicationState(ApplicationState state)
@@ -408,7 +569,7 @@ public partial class MainForm : Form
             ApplicationSection.Recognition => (
                 "YÜZ ALGILAMA VE TANIMA",
                 "Tanıma",
-                "Kamera veya yerel görüntü üzerinden deneysel, tamamen yerel işleme."),
+                "Kamera veya yerel görüntü üzerinde deneysel, tamamen yerel yüz algılama."),
             ApplicationSection.Dataset => (
                 "GÖNÜLLÜ YEREL ÖRNEKLER",
                 "Veri Seti",
@@ -434,6 +595,14 @@ public partial class MainForm : Form
         distanceCard.UpdateValue("—");
         modelStatusCard.UpdateValue("Kullanılamıyor");
         previewPlaceholderLabel.Visible = previewPictureBox.Image is null;
+    }
+
+    private void UpdateDetectedFaces(int count)
+    {
+        detectedFacesCard.UpdateValue(count.ToString(System.Globalization.CultureInfo.CurrentCulture));
+        predictedLabelCard.UpdateValue("—");
+        distanceCard.UpdateValue("—");
+        modelStatusCard.UpdateValue("Kullanılamıyor");
     }
 
     private void ReplacePreviewImage(Image? nextImage)
@@ -468,6 +637,19 @@ public partial class MainForm : Form
         };
     }
 
+    private static string CreateDetectionFeedback(int faceCount, int width, int height) => faceCount switch
+    {
+        0 => $"Görüntü yüklendi ({width} × {height}); yüz bölgesi bulunamadı.",
+        1 => $"Görüntü yüklendi ({width} × {height}); 1 deneysel yüz bölgesi işaretlendi.",
+        _ => $"Görüntü yüklendi ({width} × {height}); {faceCount} deneysel yüz bölgesi işaretlendi.",
+    };
+
+    private static string GetCascadePath() => Path.Combine(
+        AppContext.BaseDirectory,
+        "assets",
+        "models",
+        CascadeFileName);
+
     private static string GetCameraErrorMessage(CameraException exception) => exception.Kind switch
     {
         CameraFailureKind.OpenFailed =>
@@ -486,6 +668,17 @@ public partial class MainForm : Form
         ImageLoadFailureKind.InvalidContent => "Dosya geçerli veya desteklenen bir görüntü içermiyor.",
         ImageLoadFailureKind.AccessDenied => "Seçilen görüntüyü okumak için erişim izni yok.",
         _ => "Seçilen görüntü okunamadı.",
+    };
+
+    private static string GetFaceDetectionErrorMessage(FaceDetectionException exception) => exception.Kind switch
+    {
+        FaceDetectionFailureKind.CascadeMissing =>
+            "Yüz algılama modeli bulunamadı. Uygulamayı yeniden derleyin veya model dosyasını geri yükleyin.",
+        FaceDetectionFailureKind.CascadeInvalid =>
+            "Yüz algılama modeli geçersiz. Resmî Haar model dosyasını geri yükleyin.",
+        FaceDetectionFailureKind.FrameInvalid =>
+            "Önizleme karesi yüz algılama için çözülemedi.",
+        _ => "Yüz algılama sırasında beklenmeyen bir hata oluştu.",
     };
 
     private enum ApplicationSection

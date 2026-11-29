@@ -31,12 +31,12 @@
 
 ## ADR-003 — Haar cascade plus LBPH
 
-- **Status:** Proposed; implementation and thresholds pending
+- **Status:** Partially accepted; Haar implemented, LBPH and thresholds pending
 - **Context:** The assignment needs understandable offline detection and basic
   recognition for a small voluntary dataset.
 - **Alternatives:** DNN detector/embedding model; Eigenfaces/Fisherfaces; Haar +
   LBPH.
-- **Decision:** Plan Haar frontal-face detection and LBPH recognition.
+- **Decision:** Use Haar frontal-face detection and plan LBPH recognition.
 - **Rationale:** Both are available in the selected OpenCV runtime, run locally
   on CPU, and are appropriate for an educational demonstration.
 - **Consequences:** Accuracy is limited; normalization and unknown thresholds
@@ -146,3 +146,20 @@
   keeping the implementation small and explainable.
 - **Consequences:** Intermediate camera frames may be dropped by design; other
   formats and oversized files are rejected rather than guessed or downsampled.
+
+## ADR-012 — Pinned offline Haar cascade and bounded detection pipeline
+
+- **Status:** Accepted
+- **Context:** Face detection must work offline for camera and image sources,
+  remain explainable, and never make CI depend on a webcam or network download.
+- **Alternatives:** runtime model download; bundle an unversioned cascade;
+  process every captured frame; pin a reviewed cascade and drop stale frames.
+- **Decision:** Commit the official OpenCV 4.13.0 frontal-face cascade with its
+  source, embedded notice, and SHA-256. Decode and preprocess in Infrastructure,
+  return Core `FaceRegion` values, and render in App. Live processing uses a
+  one-item `DropOldest` channel and one awaited UI dispatch.
+- **Rationale:** Builds remain offline and reproducible, native ownership stays
+  inside Infrastructure, and processing cannot create an unbounded backlog.
+- **Consequences:** Frames may be intentionally skipped. Haar detection remains
+  sensitive to pose, lighting, scale, and occlusion, and needs consent-safe
+  manual positive/multi-face acceptance before the assignment claim is final.

@@ -7,9 +7,11 @@ models are sensitive biometric-related data. This educational application keeps
 them on the user's machine under the ignored `local-data/` boundary. Source
 code, public documentation, and a reviewed detector cascade are non-private.
 
-PR #02 processes user-selected images and transient camera frames in memory.
-It does not save, upload, log, train on, or automatically retain them. No
-biometric image, capture, label, or trained model is tracked in the repository.
+PR #03 processes user-selected images and transient camera frames in memory and
+adds temporary face-like region coordinates. It does not save, upload, log,
+train on, or automatically retain frames or regions. No biometric image,
+capture, label, or trained model is tracked in the repository. The reviewed
+Haar cascade is a distributable detector asset, not biometric user data.
 
 ## Threat model
 
@@ -44,6 +46,11 @@ frames are transient managed preview payloads; superseded frames are dropped
 and no automatic screenshot or sample saving exists. Local-image selection is
 explicit, limited by type and size, and does not copy the original into
 `local-data/`.
+
+Green rectangles represent experimental face-like detections only. They are not
+stored, linked across frames, assigned identities, uploaded, or used for access,
+attendance, discipline, safety, or another decision. No real-face manual test
+is performed without explicit authorization and informed consent.
 
 ## Local storage and deletion
 

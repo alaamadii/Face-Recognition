@@ -29,6 +29,10 @@ Current coverage verifies:
 Later Core tests will cover label validation, settings bounds, prediction
 interpretation, unknown handling, and storage result semantics.
 
+PR #03 Core tests additionally verify valid face-region construction, safe
+intersection with image bounds (including integer-overflow inputs), rejection
+of invalid regions, and immutable detection-result ownership.
+
 ### FaceRecognition.IntegrationTests
 
 The PR #00 native smoke test is camera-free. It loads the OpenCV runtime, obtains
@@ -44,6 +48,12 @@ pixels in temporary directories and cover JPEG/PNG/BMP decoding plus missing,
 empty, unsupported, corrupt, and oversized files. Camera-index tests remain
 excluded from CI.
 
+PR #03 detection integration tests use an internal classifier seam to return
+multiple, invalid, and out-of-bounds rectangles without a real face. Separate
+tests verify missing/invalid cascade errors, cancellation, disposal, the exact
+reviewed SHA-256, real-cascade loading with a generated uniform no-face image,
+and deterministic overlay rendering. No face photograph enters CI.
+
 ## Planned scenario matrix
 
 | Scenario | Method | Phase |
@@ -51,9 +61,9 @@ excluded from CI.
 | Camera unavailable/already in use | Service test double passed; unavailable default camera observed manually | PR #02/#05 |
 | Repeated start/stop and form close | Automated service lifecycle passed; real hardware pending | PR #02/#05 |
 | Invalid/unsupported image | Automated integration passed | PR #02 |
-| Image with no face | deterministic test image | PR #03 |
-| Image with multiple faces | deterministic licensed/generated test fixture | PR #03 |
-| Missing/invalid cascade | integration | PR #03 |
+| Image with no face | Real cascade + generated uniform image passed | PR #03 |
+| Multiple returned face regions | Classifier seam + overlay test passed; real multi-face visual check not run | PR #03 |
+| Missing/invalid cascade | Integration tests passed | PR #03 |
 | Too few labels/samples | Core + storage integration | PR #04 |
 | Missing/corrupt trained model | integration | PR #04/#05 |
 | Known, unknown, ambiguous observations | algorithm tests + consented manual evaluation | PR #04/#05 |
@@ -144,3 +154,30 @@ The manual check used a visible foreground application and explicit Start
 action. It proves the unavailable-camera recovery path, not successful capture,
 frame rate, image-display acceptance, or hardware disposal. Detection,
 recognition quality, and local-data deletion remain outside PR #02.
+
+## PR #03 actual results
+
+Validated locally on 2026-11-29 using Windows 10.0.22631 x64 and .NET SDK
+10.0.402.
+
+| Check | Result |
+|---|---|
+| Restore | Passed; all five projects restored/up to date |
+| Format verification | Passed, exit code 0 |
+| Release build | Passed with 0 warnings and 0 errors |
+| Core tests | Passed: 31, failed: 0, skipped: 0 |
+| Integration tests | Passed: 22, failed: 0, skipped: 0 |
+| Region validation/clamping | Passed with multiple, invalid, outside, and overflow cases |
+| Official cascade provenance | OpenCV 4.13.0 source/license recorded; SHA-256 test added |
+| Generated no-face image | Real cascade loaded and returned zero regions |
+| Overlay renderer | Two supplied regions produced two tested rectangle borders |
+| Visible Release launch | Passed; responsive window, cascade copied, expected idle controls, clean close |
+| Physical camera/real face | **Not run**; no authorization or consented sample supplied |
+| Positive real-face detection | **Not run** |
+| Real multi-face visual acceptance | **Not run** |
+| GitHub Actions | Passed on Windows x64: run 46237558425, including exact cascade checksum |
+
+Automated rectangle tests prove that all classifier outputs are preserved after
+safe clamping and rendered; they do not establish real-world detection quality,
+false-positive rate, performance, or compliance with the professor's final
+multi-face visual acceptance criterion.

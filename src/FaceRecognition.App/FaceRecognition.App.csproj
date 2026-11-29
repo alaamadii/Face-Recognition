@@ -5,6 +5,13 @@
     <ProjectReference Include="..\FaceRecognition.Infrastructure\FaceRecognition.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="..\..\assets\models\haarcascade_frontalface_default.xml">
+      <Link>assets\models\haarcascade_frontalface_default.xml</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>

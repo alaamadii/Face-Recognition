@@ -48,7 +48,7 @@ and Core-owned results. App converts presentation images and updates controls.
 | ApplicationCapabilities | UI-independent valid-command mapping | Implemented and tested |
 | CameraService | Open/read/stop camera and own VideoCapture/capture worker | Implemented and hardware-free tested |
 | ImageService | Validate/decode user-selected images | Implemented and integration tested |
-| FaceDetectionService | Load cascade and return all face regions | Planned |
+| FaceDetectionService | Decode previews, preprocess, load cascade, and return all bounded face regions | Implemented and integration tested |
 | FaceRecognitionService | Normalize face ROIs and return LBPH predictions | Planned |
 | DatasetService | Validate labels/samples and local paths | Planned |
 | TrainingService | Train LBPH from valid samples | Planned |
@@ -79,6 +79,27 @@ disposes every PictureBox bitmap when replaced, cleared, or closed. Camera
 events carry immutable copied PNG bytes and dimensions. MainForm retains only
 the latest pending frame, posts one UI-thread callback, and drops superseded
 frames so capture cannot build an unbounded UI queue.
+
+PR #03 extends that boundary with `IFaceDetectionService`. Infrastructure
+decodes the managed payload, converts it to grayscale, equalizes the histogram,
+and runs the native classifier away from the UI thread. Core exposes only
+`FaceRegion` and `FaceDetectionResult`. App creates the presentation bitmap,
+draws all green rectangles, and transfers ownership to PictureBox on the UI
+thread.
+
+The live path uses a bounded channel with capacity one and `DropOldest` mode:
+
+```mermaid
+flowchart LR
+    Capture[Camera worker] -->|managed PreviewFrame| Latest[Latest-frame channel\ncapacity 1]
+    Latest --> Detect[Infrastructure detection worker]
+    Detect --> Result[FaceDetectionResult]
+    Result --> Render[App overlay renderer]
+    Render -->|single awaited dispatch| UI[PictureBox + region count]
+```
+
+Stop and form close first prevent new frames, cancel the detection session,
+await its worker, then dispose the classifier and presentation image.
 
 ## 4. Planned recognition sequence
 
