@@ -336,12 +336,13 @@ PR #4 passed final-head CI and was merged into `main` on 2026-11-29 as commit
 - **Objective:** add consent-gated normalized sample enrollment, safe ignored
   local storage, deletion/reset, LBPH training, experimental per-face labels and
   distances, and Unknown handling without production identity claims.
-- **Pull request:** Pending until validated commits are pushed.
+- **Pull request:** [#5](https://github.com/alaamadii/Face-Recognition/pull/5)
 - **Commits:**
   - `514ce4ac5a67c288a8dae35df01b1b105441848b` — recognition domain, validation, and Training state
   - `1afd79342efdab8e81f3d55a9ecd84b45a45f022` — contained dataset, normalization, LBPH training, and prediction
   - `32f18cc9d6749cc48b1f7b7044c53335149bdcf3` — consent-gated Dataset UI and prediction overlays
   - `3e9a3b70cf0f6274b53f7ef055c2650c1221cf62` — deterministic Core and integration tests
+  - `255fd7a97e6aa26f4dd9177aa720dce3f98f1a1c` — requirements, privacy, usage, and validation documentation
 
 ### Implemented changes
 
@@ -398,7 +399,7 @@ cleanly, and left the ignored local-data directory empty.
 | Unknown-person rejection | Not run |
 | Camera recognition | Not run |
 | Final restore/format/build/tests/diff | Passed; restore current, format/diff clean, build 0/0, tests 44 + 38 |
-| GitHub Actions | Pending until PR #04 is opened |
+| GitHub Actions | Passed: [run 46304240239](https://github.com/alaamadii/Face-Recognition/actions/runs/46304240239), Windows x64 implementation/documentation head completed successfully |
 
 ### Scope deliberately deferred
 

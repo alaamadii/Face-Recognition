@@ -9,7 +9,7 @@ only after implementation, relevant documentation, local validation, and CI.
 | PR #01 | `feat/application-ui` | Recognition layout, PictureBox, navigation, state-driven commands and feedback | PR #00 | Complete: PR #2 merged |
 | PR #02 | `feat/camera-and-images` | Visible camera lifecycle, image selection, preview, cancellation and errors | PR #01 | Complete: PR #3 merged; live hardware/image-display acceptance remains pending |
 | PR #03 | `feat/face-detection` | Reviewed Haar asset, all-face detection, rectangles, no-face handling | PR #02 | Complete: PR #4 merged; real-face/multi-face visual acceptance remains pending |
-| PR #04 | `feat/face-recognition` | Voluntary dataset management, LBPH training, labels, distance, Unknown, deletion | PR #03 | Implemented locally; automated tests pass; consented real-person acceptance not run |
+| PR #04 | `feat/face-recognition` | Voluntary dataset management, LBPH training, labels, distance, Unknown, deletion | PR #03 | In review: PR #5; automated tests and initial CI pass; consented real-person acceptance not run |
 | PR #05 | `fix/quality-and-errors` | Edge cases, disposal, responsiveness, privacy and acceptance testing | PR #04 | Planned |
 | PR #06 | `docs/final-submission` | Authentic screenshots, final evidence, explanation and submission review | PR #05 | Planned |
 

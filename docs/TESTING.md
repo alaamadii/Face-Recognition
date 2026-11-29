@@ -216,7 +216,7 @@ Validated locally on 2026-11-29 using Windows 10.0.22631 x64 and .NET SDK
 | Two-person recognition | **Not run** |
 | Unknown-person rejection | **Not run** |
 | Camera recognition | **Not run** |
-| GitHub Actions | Pending until PR #04 is opened |
+| GitHub Actions | Passed on Windows x64: [run 46304240239](https://github.com/alaamadii/Face-Recognition/actions/runs/46304240239) |
 
 Generated patterns prove storage and algorithm wiring only. They do not establish
 recognition accuracy, demographic behavior, real-person separation, threshold
