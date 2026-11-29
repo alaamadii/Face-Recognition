@@ -18,8 +18,16 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\FaceRecognition.App\FaceRecognition.App.csproj" />
     <ProjectReference Include="..\..\src\FaceRecognition.Core\FaceRecognition.Core.csproj" />
     <ProjectReference Include="..\..\src\FaceRecognition.Infrastructure\FaceRecognition.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\assets\models\haarcascade_frontalface_default.xml">
+      <Link>assets\models\haarcascade_frontalface_default.xml</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
 </Project>
