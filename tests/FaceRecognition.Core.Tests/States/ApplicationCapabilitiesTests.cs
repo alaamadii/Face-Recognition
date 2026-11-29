@@ -75,4 +75,17 @@ public sealed class ApplicationCapabilitiesTests
         Assert.False(capabilities.CanSelectImage);
         Assert.True(capabilities.CanClearPreview);
     }
+
+    [Fact]
+    public void Training_DisablesSourceCommands()
+    {
+        ApplicationState state = ApplicationState.Idle.TransitionTo(ApplicationMode.Training);
+
+        ApplicationCapabilities capabilities = ApplicationCapabilities.From(state);
+
+        Assert.False(capabilities.CanStartCamera);
+        Assert.False(capabilities.CanStopCamera);
+        Assert.False(capabilities.CanSelectImage);
+        Assert.False(capabilities.CanClearPreview);
+    }
 }

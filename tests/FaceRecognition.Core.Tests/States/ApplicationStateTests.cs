@@ -69,4 +69,14 @@ public sealed class ApplicationStateTests
         Assert.Equal(ApplicationMode.ImageLoaded, replaced.Mode);
         Assert.Equal(ApplicationMode.Idle, cleared.Mode);
     }
+
+    [Fact]
+    public void TrainingLifecycle_ReturnsToIdle()
+    {
+        ApplicationState training = ApplicationState.Idle.TransitionTo(ApplicationMode.Training);
+        ApplicationState idle = training.TransitionTo(ApplicationMode.Idle);
+
+        Assert.Equal(ApplicationMode.Training, training.Mode);
+        Assert.Equal(ApplicationMode.Idle, idle.Mode);
+    }
 }
