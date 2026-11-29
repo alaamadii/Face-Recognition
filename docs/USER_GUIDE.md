@@ -2,9 +2,10 @@
 
 ## Current availability
 
-PR #02 provides visible camera start/stop and local image selection. Detection,
-face rectangles, dataset management, training, and recognition remain
-unavailable; result fields therefore stay empty and the face count stays zero.
+PR #03 provides visible camera start/stop, local image selection, and offline
+face detection. Valid detected regions are outlined in green and counted.
+Dataset management, training, and identity recognition remain unavailable, so
+the label and LBPH distance fields stay empty.
 
 ## Install and launch the application
 
@@ -45,7 +46,8 @@ Model only after validation succeeds.
 
 1. Open **Tanıma** and select **Kamerayı Başlat**. Camera index 0 is opened only
    after this visible action.
-2. If available, the raw preview appears and the camera status becomes active.
+2. If available, the preview appears and the camera status becomes active.
+   Green rectangles mark experimental face-like regions and the count updates.
 3. Select **Kamerayı Durdur** to cancel capture and release the device. Closing
    the form performs the same cleanup.
 
@@ -59,13 +61,21 @@ frame is saved automatically.
 1. Select **Görüntü Seç**.
 2. Choose a readable `.jpg`, `.jpeg`, `.png`, or `.bmp` file no larger than
    25 MiB. Cancelling the dialog leaves the current state unchanged.
-3. The decoded image appears as a raw preview. It is not copied into the project
-   or uploaded.
+3. The decoded image is checked locally. Every valid returned region is outlined
+   in green and included in **Algılanan yüz**. Zero is a valid no-face result.
+   The image is not copied into the project or uploaded.
 4. Select **Önizlemeyi Temizle** to dispose the display and return to Idle.
 
 An invalid extension, empty file, oversized file, missing file, permission
-failure, or corrupt image produces an actionable Turkish message. Face marking
-and recognition remain planned for PR #03 and PR #04.
+failure, corrupt image, or missing/invalid cascade produces an actionable
+Turkish message. Identity recognition remains planned for PR #04.
+
+### Understand detection results
+
+A green rectangle means the Haar cascade returned a face-like region. Haar can
+miss profiles, small faces, difficult lighting, or occlusion and can produce
+false positives. The count is the number of valid returned regions, not a count
+of verified people or identities.
 
 ### Understand results — planned PR #04
 

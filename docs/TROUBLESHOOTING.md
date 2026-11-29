@@ -55,11 +55,21 @@ Choose a readable local `.jpg`, `.jpeg`, `.png`, or `.bmp` file no larger than
 decoded before display. Confirm the file still exists and your Windows account
 can read it.
 
-## Detection model missing or invalid — planned feature
+## Detection model missing or invalid
 
-The official reviewed Haar XML must exist at the documented application asset
-path and match its recorded SHA-256. Do not download a random copy. Reinstall or
-restore the reviewed asset from the repository once PR #03 adds it.
+The official reviewed Haar XML must exist at
+`assets/models/haarcascade_frontalface_default.xml` below the application output
+and match the SHA-256 recorded in `assets/models/README.md`. Rebuild the App to
+copy the committed asset. Do not download a random replacement or disable the
+checksum test.
+
+## No rectangle or unexpected rectangle
+
+Haar detection is sensitive to face size, frontal pose, lighting, contrast, and
+occlusion. Use an evenly lit frontal view with a face at least 30 × 30 source
+pixels. A zero result is not an application error, and a rectangle is not proof
+of identity. Record repeatable false positives or misses for later parameter
+review; do not silently tune parameters against one private image.
 
 ## Trained model unavailable — planned feature
 

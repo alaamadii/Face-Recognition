@@ -1,12 +1,12 @@
 # Submission Checklist
 
-Status is truthful as of PR #02 implementation. `[ ]` means incomplete or unverified; `[x]`
+Status is truthful as of PR #03 implementation. `[ ]` means incomplete or unverified; `[x]`
 means supported by repository evidence.
 
 ## Professor requirements
 
 - [ ] FR-001 camera or selected image displayed in PictureBox
-- [ ] FR-002 faces detected and marked with rectangles
+- [ ] FR-002 final real-face/multi-face visual acceptance (implementation and automated region/overlay tests complete)
 - [ ] FR-003 at least two voluntary local labels recognized
 - [ ] FR-004 predicted label and LBPH distance displayed
 - [x] FR-005 Camera Start operation implemented and service-tested
@@ -29,6 +29,8 @@ means supported by repository evidence.
 - [x] State-driven Start/Stop/Select/Clear availability
 - [x] Managed preview boundary keeps OpenCV/drawing/filesystem details out of Core
 - [x] Hardware-free camera lifecycle and local-image integration tests
+- [x] Offline Haar detection service and bounded latest-frame pipeline
+- [x] Every valid classifier region clamped, counted, and rendered
 - [x] Windows CI workflow created
 - [x] GitHub CI confirmed green for PR #00
 
@@ -41,7 +43,8 @@ means supported by repository evidence.
 - [x] Camera unavailable scenario manually tested with responsive recovery
 - [x] Invalid/unsupported/corrupt/oversized image scenarios tested automatically
 - [ ] No-face and multiple-face scenarios tested (detection not implemented)
-- [ ] Missing cascade/model scenarios tested
+- [x] Missing/invalid Haar cascade scenarios tested
+- [ ] Missing/corrupt trained recognition model tested
 - [ ] Repeated stop/close disposal tested
 - [x] PR #01 interface navigation/resizing/keyboard behavior validated
 - [ ] Local data deletion validated
@@ -53,7 +56,7 @@ means supported by repository evidence.
 - [x] LBPH output documented as distance, not probability
 - [x] Required initial technical documents created
 - [x] Planned and implemented functionality distinguished
-- [ ] Official Haar asset source/license/checksum recorded (asset not added yet)
+- [x] Official Haar asset source, tag, embedded notice, and SHA-256 recorded and tested
 - [ ] At least two authentic consent-safe screenshots
 - [ ] Final README reflects completed behavior
 
@@ -66,6 +69,7 @@ means supported by repository evidence.
 - [x] PR #01 CI confirmed
 - [x] PR #02 opened
 - [x] PR #02 CI confirmed on its implementation/documentation head
+- [ ] PR #03 opened and CI confirmed
 - [ ] All later phase PRs reviewed
 - [ ] Meaningful final commit history reviewed
 - [x] Student name: Alaa Madi

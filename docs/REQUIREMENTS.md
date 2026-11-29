@@ -6,9 +6,9 @@ Face Recognition Studio is a local Windows desktop demonstration for YMH219.
 It will display camera or image input, detect and mark faces, and predict labels
 from a small voluntary local dataset. It is not a production biometric system.
 
-PR #02 adds camera and local-image input without detection or recognition.
-Status values below distinguish implementation, automated evidence, manual
-evidence, planned work, and hardware-dependent checks.
+PR #03 adds offline face detection and rectangle overlays without identity
+recognition. Status values below distinguish implementation, automated
+evidence, manual evidence, planned work, and hardware-dependent checks.
 
 ## 2. Actors and scenarios
 
@@ -30,14 +30,14 @@ in the foreground.
 | ID | Requirement | Acceptance criterion | Current status |
 |---|---|---|---|
 | FR-001 | Display a webcam frame or selected image in a PictureBox. | Foreground preview visibly matches the chosen source. | Implemented PR #02; image decoding automated; physical preview acceptance pending |
-| FR-002 | Detect every visible face and draw rectangles. | A verified image with multiple faces shows one rectangle per detected face. | Planned, PR #03 |
+| FR-002 | Detect every visible face and draw rectangles. | A verified image with multiple faces shows one rectangle per detected face. | Implemented PR #03; multiple returned regions automated; real multi-face visual acceptance not run |
 | FR-003 | Recognize at least two voluntary labels. | A locally trained model accepts two valid classes and produces experimental predictions. | Planned, PR #04 |
 | FR-004 | Display predicted label and score where available. | Each prediction shows a label and LBPH distance clearly identified as distance. | Planned, PR #04 |
 | FR-005 | Provide Camera Start. | User action opens an available camera once and shows active state. | Implemented and service-tested PR #02; successful physical open pending |
 | FR-006 | Provide Camera Stop. | Stop ends capture and releases native resources without closing the app. | Implemented and service-tested PR #02; hardware repetition pending |
 | FR-007 | Provide Select Image. | Supported image selection stops conflicting capture and displays the image. | Implemented and integration-tested PR #02; interactive display acceptance pending |
-| FR-008 | Show understandable camera/model errors. | Missing/busy camera and missing/invalid model produce actionable feedback without a crash. | Camera/image errors implemented PR #02; model errors planned |
-| FR-009 | Use a C# OpenCV library. | Full OpenCvSharp Windows runtime loads in an automated smoke test. | Implemented in foundation; feature use planned |
+| FR-008 | Show understandable camera/model errors. | Missing/busy camera and missing/invalid model produce actionable feedback without a crash. | Camera/image/cascade errors implemented; trained-model errors planned |
+| FR-009 | Use a C# OpenCV library. | Full OpenCvSharp Windows runtime loads in an automated smoke test. | Implemented; camera, decoding, cascade, and LBPH binding tests use OpenCvSharp |
 | FR-010 | Use Windows Forms and PictureBox. | Application is WinForms; the recognition screen uses PictureBox. | Implemented and manually verified PR #01 |
 | FR-011 | Clear the preview. | Clear returns to a safe idle display and disposes the prior image. | Implemented PR #02; camera-fault recovery manually verified |
 | FR-012 | Manage voluntary samples explicitly. | Add/delete actions require user choice; no background collection occurs. | Planned, PR #04 |
@@ -73,7 +73,7 @@ in the foreground.
 
 - Windows 10/11 x64 and .NET 10.
 - Windows Forms with PictureBox.
-- OpenCvSharp full Windows runtime; Haar cascade and LBPH planned.
+- OpenCvSharp full Windows runtime; Haar cascade implemented and LBPH planned.
 - Local files only; no database or cloud dependency.
 - No physical-camera dependency in ordinary automated tests.
 - Private or third-party face datasets may not enter the repository.
@@ -83,7 +83,7 @@ in the foreground.
 | Requirement | Planned implementation | Verification evidence |
 |---|---|---|
 | FR-001, FR-005–007, FR-011 | MainForm, CameraService, ImageService | PR #02 Core/integration tests; manual unavailable-camera recovery; live hardware/image display pending |
-| FR-002 | FaceDetectionService and overlay renderer | PR #03 deterministic image tests |
+| FR-002 | FaceDetectionService and overlay renderer | PR #03 region/clamping, real-cascade no-face, checksum, and overlay tests; real-face visual checks pending |
 | FR-003, FR-004 | DatasetService, TrainingService, FaceRecognitionService | PR #04 tests with consented local manual samples |
 | FR-008 | Service result/error mapping and UI feedback | PRs #02–#05 negative tests |
 | FR-009 | Infrastructure package and native smoke test | `OpenCvRuntimeCompatibilityTests` |
@@ -129,3 +129,22 @@ in the foreground.
 - The 2026-11-27 manual check confirmed understandable default-camera failure,
   responsive recovery, and no crash. A successful live preview and interactive
   image-display acceptance check remain pending.
+
+## 11. PR #03 acceptance
+
+- The official OpenCV 4.13.0 cascade is committed for offline use with source,
+  license review, embedded notice, and verified SHA-256.
+- Camera and selected-image previews run grayscale conversion, histogram
+  equalization, and Haar detection away from the UI thread.
+- Every valid returned region is clamped to the source bounds, drawn in green,
+  and included in the displayed count; zero is a valid result.
+- The live pipeline holds at most one pending frame and awaits one UI dispatch,
+  so superseded frames are dropped rather than queued.
+- Stop and form close cancel and await detection before disposing the cascade,
+  camera, frames, bitmaps, and cancellation sources.
+- Core contains only managed preview/result/region contracts and primitives.
+- Hardware-free tests cover multiple regions, invalid/out-of-bounds regions,
+  missing/invalid cascade, the pinned checksum, real-cascade no-face behavior,
+  cancellation, disposal, and overlay drawing.
+- Positive real-face and real multi-face visual acceptance are not run because
+  no explicitly authorized consented sample was supplied.

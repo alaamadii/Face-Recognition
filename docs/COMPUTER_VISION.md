@@ -7,8 +7,8 @@ rectangles. **Face recognition** compares a normalized detected region with a
 small trained local set and returns a label candidate. A detector does not know
 identity, and recognition must not run on an arbitrary full frame.
 
-Both remain planned. PR #02 supplies raw camera frames and decoded local images
-to the preview but performs neither detection nor recognition.
+Face detection is implemented in PR #03. Recognition remains planned for
+PR #04; a detected rectangle never establishes identity.
 
 ## Implemented input pipeline
 
@@ -22,9 +22,9 @@ pending frame. This boundary prevents Core from depending on OpenCV,
 Accepted local inputs are JPEG, PNG, and BMP files no larger than 25 MiB.
 Extension, existence, length, and actual decodability are checked. The original
 file is never modified, copied into project storage, or uploaded. Camera and
-image previews remain unannotated until PR #03.
+image previews are passed to the PR #03 detection pipeline without persistence.
 
-## Planned detection: Haar cascade
+## Implemented detection: Haar cascade
 
 OpenCV's frontal-face Haar cascade applies a sequence of learned rectangular
 intensity features at different image scales. It is lightweight, explainable,
@@ -32,19 +32,28 @@ offline, and sufficient for a course demonstration. It is less robust than
 modern neural detectors for rotated faces, occlusion, strong pose, or difficult
 lighting.
 
-The planned pipeline is:
+The implemented pipeline is:
 
 1. Decode a BGR frame or image.
 2. Convert to grayscale.
-3. Optionally equalize illumination after validation.
-4. call `CascadeClassifier.DetectMultiScale` with documented parameters.
+3. Equalize the grayscale histogram.
+4. Call `CascadeClassifier.DetectMultiScale` with `scaleFactor = 1.1`,
+   `minNeighbors = 5`, `minSize = 30 × 30`, and `ScaleImage`.
 5. clamp returned regions to image bounds.
 6. draw every valid rectangle on a presentation copy.
 
-No cascade XML is committed in PR #00. A later PR must obtain
-`haarcascade_frontalface_default.xml` from the official OpenCV repository, pin an
-OpenCV release or commit, review its license, record its URL, and record a
-SHA-256 checksum before committing it.
+The committed `haarcascade_frontalface_default.xml` is pinned to the official
+OpenCV `4.13.0` tag. Its embedded Intel cascade notice is retained, the OpenCV
+repository is Apache-2.0 licensed, and its SHA-256 is
+`0F7D4527844EB514D4A4948E822DA90FBB16A34A0BBBBC6ADC6498747A5AAFB0`.
+CI verifies this checksum and loads the real cascade against a generated
+non-biometric no-face image. Full provenance is recorded in
+`assets/models/README.md`.
+
+Every classifier rectangle is intersected with the source dimensions. Empty or
+non-intersecting regions are discarded; all valid regions are preserved and
+rendered on an App-owned copy. Camera processing uses a one-frame bounded queue
+so slow detection drops superseded frames instead of accumulating work.
 
 ## Planned recognition: LBPH
 

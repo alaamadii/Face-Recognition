@@ -234,3 +234,91 @@ manual test files and temporary visual material were deleted.
 Haar assets and face detection, rectangles, voluntary sample storage and
 deletion, LBPH training and prediction, labels/distances, camera selection,
 authentic screenshots, and final hardware acceptance remain later-phase work.
+
+### Completion
+
+PR #3 passed final-head CI and was merged into `main` on 2026-11-29 as commit
+`8517089bad3559be341a990298c7e06528a32f2c` after user review.
+
+## PR #03 — Add face detection and rectangles
+
+- **Date:** 2026-11-29 (Asia/Riyadh)
+- **Branch:** `feat/face-detection`
+- **Objective:** add reviewed offline Haar-cascade face detection, safe region
+  results, green rectangle overlays, and real region counts for camera and
+  selected-image sources without implementing identity recognition.
+- **Pull request:** Pending until validated commits are pushed.
+- **Commits:**
+  - `e3ea0899e5c0906e1c661d02eb19f5d52e46b360` — pinned official cascade and provenance
+  - `ffe5d0d9f32260674ebe5f944d3e8c3ded630948` — Core, Infrastructure, and App detection pipeline
+  - `1681108b5808deee21c7d94aa726a9184683627c` — deterministic detection and overlay tests
+
+### Cascade provenance
+
+- Official OpenCV `4.13.0` file:
+  `data/haarcascades/haarcascade_frontalface_default.xml`
+- Source: <https://github.com/opencv/opencv/blob/4.13.0/data/haarcascades/haarcascade_frontalface_default.xml>
+- SHA-256:
+  `0F7D4527844EB514D4A4948E822DA90FBB16A34A0BBBBC6ADC6498747A5AAFB0`
+- The embedded Intel cascade notice is retained. The pinned OpenCV repository
+  license is Apache License 2.0.
+- The asset is committed and copied to App/test output; runtime download is
+  absent.
+
+### Implemented changes
+
+- Added immutable Core face-region and detection-result models plus a managed
+  detection-service contract with no OpenCV, drawing, WinForms, path, or native
+  types.
+- Added lazy, typed cascade loading and OpenCV preprocessing: PNG decode, BGR to
+  grayscale, histogram equalization, then `DetectMultiScale` with scale factor
+  1.1, five neighbors, 30 × 30 minimum size, and `ScaleImage`.
+- Clamped every returned rectangle to source bounds, discarded empty/outside
+  regions, and preserved all valid regions.
+- Added a one-frame `DropOldest` camera channel, background detection, one
+  awaited UI dispatch, cancellation, and deterministic classifier cleanup.
+- Added App-owned green rectangle rendering and real face-region counts for
+  camera and selected-image results. Label, LBPH distance, and recognition model
+  status remain unavailable.
+- Added Turkish missing/invalid cascade and processing messages plus reset of
+  overlays/counts on stop, clear, or failure.
+- Added hardware-free Core, classifier-seam, real-cascade, checksum,
+  cancellation, disposal, and overlay tests using only generated non-biometric
+  pixels.
+
+### Problems and solutions
+
+The first sandboxed Release build could not write a temporary SDK cache file
+under an existing `obj` directory. Re-running the same build with the required
+workspace permission succeeded; no source or build configuration workaround
+was introduced.
+
+Positive real-face and multi-face visual checks were not attempted because no
+explicitly authorized consented sample was supplied. Automated tests prove
+multi-region preservation and drawing but are not presented as real-world
+detection-quality evidence.
+
+### Commands and actual results
+
+| Command/check | Result |
+|---|---|
+| `dotnet format ... --verify-no-changes --no-restore` | Passed; exit code 0 |
+| `dotnet build ... --configuration Release --no-restore` | Passed; 0 warnings, 0 errors |
+| Final restore | Passed; all five projects restored/up to date |
+| Final format verification | Passed; exit code 0 |
+| Final Release build | Passed; 0 warnings, 0 errors |
+| Final automated tests | Passed; Core 31/31 and integration 22/22 |
+| Final `git diff --check` | Passed; no whitespace errors |
+| Official cascade load + generated no-face image | Passed; zero regions |
+| Multiple/invalid/out-of-bounds classifier regions | Passed with hardware-free seam |
+| Overlay rendering | Passed for two supplied regions |
+| Visible Release launch | Passed; cascade present, idle controls accessible, responsive, clean close |
+| Positive real-face detection | Not run; no authorized consented sample |
+| Real multi-face visual acceptance | Not run; no authorized consented sample |
+| GitHub Actions | Pending until PR #03 is opened |
+
+### Scope deliberately deferred
+
+Voluntary sample storage/deletion, LBPH training and prediction, labels,
+distances, Unknown thresholds, camera selection, authentic screenshots, and
+final consent-safe hardware acceptance remain later-phase work.
