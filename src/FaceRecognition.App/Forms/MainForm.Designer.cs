@@ -297,9 +297,9 @@ partial class MainForm
             tabIndex: 6,
             width: 168);
 
-        interfaceToolTip.SetToolTip(startCameraButton, "Varsayılan kamerayı açar ve canlı önizlemeyi başlatır.");
+        interfaceToolTip.SetToolTip(startCameraButton, "Varsayılan kamerayı açar ve yerel yüz algılamalı canlı önizlemeyi başlatır.");
         interfaceToolTip.SetToolTip(stopCameraButton, "Etkin kamera oturumunu durdurur.");
-        interfaceToolTip.SetToolTip(selectImageButton, "JPEG, PNG veya BMP biçiminde yerel bir görüntü seçer.");
+        interfaceToolTip.SetToolTip(selectImageButton, "Yüz bölgelerini yerel olarak aramak için JPEG, PNG veya BMP görüntüsü seçer.");
         interfaceToolTip.SetToolTip(clearPreviewButton, "Görüntüyü ve geçici sonuçları temizler.");
 
         actions.Controls.Add(startCameraButton);
@@ -345,7 +345,7 @@ partial class MainForm
             Dock = DockStyle.Fill,
             Font = new Font("Segoe UI", 9F, FontStyle.Regular, GraphicsUnit.Point),
             ForeColor = AppTheme.Info,
-            Text = "Hazır. Kamera etkin değil ve yerel tanıma modeli kullanılamıyor.",
+            Text = "Hazır. Yüz algılama yereldir; kimlik tanıma modeli henüz kullanılamıyor.",
             TextAlign = ContentAlignment.MiddleLeft,
         };
         feedbackMessageLabel.AccessibleName = "İşlem ve hata geri bildirimi";
@@ -398,7 +398,7 @@ partial class MainForm
         };
         previewPictureBox = new PictureBox
         {
-            AccessibleDescription = "Kamera karesi veya seçilen yerel görüntü burada gösterilir.",
+            AccessibleDescription = "Kamera karesi veya seçilen görüntü, deneysel yüz bölgeleri yeşil çerçevelerle gösterilerek burada sunulur.",
             AccessibleName = "Yüz tanıma önizlemesi",
             BackColor = AppTheme.PreviewBackground,
             Dock = DockStyle.Fill,
@@ -468,7 +468,7 @@ partial class MainForm
 
         Panel resultNotice = CreateInformationCard(
             "Sonuçları anlama",
-            "Henüz bir model yüklenmedi. Gelecekte gösterilecek LBPH değeri bir uzaklıktır; olasılık, doğruluk yüzdesi veya doğrulanmış kimlik değildir.");
+            "Yeşil çerçeveler yalnızca deneysel yüz algılama bölgeleridir. Kimlik modeli henüz yoktur; gelecekteki LBPH değeri olasılık veya doğrulanmış kimlik değildir.");
 
         column.Controls.Add(metrics, 0, 0);
         column.Controls.Add(resultNotice, 0, 1);
