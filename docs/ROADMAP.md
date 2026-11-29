@@ -7,7 +7,7 @@ only after implementation, relevant documentation, local validation, and CI.
 |---|---|---|---|---|
 | PR #00 | `chore/initialize-project` | Solution, boundaries, dependency pins, tests, CI, documentation | Empty repository | Complete: PR #1 merged |
 | PR #01 | `feat/application-ui` | Recognition layout, PictureBox, navigation, state-driven commands and feedback | PR #00 | Complete: PR #2 merged |
-| PR #02 | `feat/camera-and-images` | Visible camera lifecycle, image selection, preview, cancellation and errors | PR #01 | Implemented locally; automated tests pass; live hardware/image-display acceptance pending |
+| PR #02 | `feat/camera-and-images` | Visible camera lifecycle, image selection, preview, cancellation and errors | PR #01 | In review: PR #3; CI passed; live hardware/image-display acceptance pending |
 | PR #03 | `feat/face-detection` | Reviewed Haar asset, all-face detection, rectangles, no-face handling | PR #02 | Planned |
 | PR #04 | `feat/face-recognition` | Voluntary dataset management, LBPH training, labels, distance, Unknown, deletion | PR #03 | Planned |
 | PR #05 | `fix/quality-and-errors` | Edge cases, disposal, responsiveness, privacy and acceptance testing | PR #04 | Planned |

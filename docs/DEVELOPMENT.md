@@ -170,10 +170,11 @@ PR #2 passed final-head CI and was merged into `main` on 2026-11-27 as commit
 - **Objective:** implement visible, cancellable camera capture and validated
   local-image preview while preserving the Core boundary and deferring all face
   detection, recognition, dataset, training, and persistence work.
-- **Pull request:** Pending until the validated commits are pushed.
+- **Pull request:** [#3](https://github.com/alaamadii/Face-Recognition/pull/3)
 - **Commits:**
   - `f73e4f824abc5606ec20700d178675c777204e72` — camera and local-image production code
   - `d0a0b71f6a92ca43bf2dadd6ed108f6028939888` — deterministic Core and integration tests
+  - `836c212d79a4cd32be5add5c533029fb8ae3faef` — requirements, architecture, usage, and validation documentation
 
 ### Implemented changes
 
@@ -226,7 +227,7 @@ manual test files and temporary visual material were deleted.
 | Successful live camera preview | Not run/unavailable on the test machine |
 | Interactive image display | Not run; common-dialog automation could not complete file selection |
 | Temporary/private artifacts | Deleted; none retained or tracked |
-| GitHub Actions | Pending until PR #02 is opened |
+| GitHub Actions | Passed: [run 46235470606](https://github.com/alaamadii/Face-Recognition/actions/runs/46235470606), Windows x64 job completed successfully |
 
 ### Scope deliberately deferred
 

@@ -138,7 +138,7 @@ The final command set is recorded in the development journal.
 | Successful physical-camera preview | **Not run/unavailable**; default camera did not open |
 | Interactive selected-image display | **Not run**; common-file-dialog automation could not complete selection |
 | Temporary test material | Deleted; no photographs, captures, or screenshots retained |
-| GitHub Actions | Pending until PR #02 is opened |
+| GitHub Actions | Passed on Windows x64: run 46235470606 |
 
 The manual check used a visible foreground application and explicit Start
 action. It proves the unavailable-camera recovery path, not successful capture,
