@@ -33,6 +33,10 @@ PR #03 Core tests additionally verify valid face-region construction, safe
 intersection with image bounds (including integer-overflow inputs), rejection
 of invalid regions, and immutable detection-result ownership.
 
+PR #04 Core tests verify display-label normalization/validation, dataset
+training prerequisites, finite non-negative distances, deterministic
+Known/Unknown decisions, immutable recognition results, and Training state.
+
 ### FaceRecognition.IntegrationTests
 
 The PR #00 native smoke test is camera-free. It loads the OpenCV runtime, obtains
@@ -53,6 +57,13 @@ multiple, invalid, and out-of-bounds rectangles without a real face. Separate
 tests verify missing/invalid cascade errors, cancellation, disposal, the exact
 reviewed SHA-256, real-cascade loading with a generated uniform no-face image,
 and deterministic overlay rendering. No face photograph enters CI.
+
+PR #04 integration tests use isolated temporary `local-data` roots and generated
+pixel patterns. They cover generated IDs, path containment, duplicate/corrupt/
+inconsistent metadata, normalized crop storage, model invalidation, label
+deletion, complete reset, zero/multiple-face enrollment rejection, LBPH
+training/save/load, label mapping, Known/Unknown results, missing/corrupt model,
+cancellation, and known/unknown overlay drawing.
 
 ## Planned scenario matrix
 
@@ -137,6 +148,8 @@ The final command set is recorded in the development journal.
 
 | Check | Result |
 |---|---|
+| Restore | Passed; all projects up to date |
+| Format verification | Passed; exit code 0 |
 | Release build | Passed with 0 warnings and 0 errors |
 | Core tests | Passed: 21, failed: 0, skipped: 0 |
 | Integration tests | Passed: 14, failed: 0, skipped: 0 |
@@ -181,3 +194,30 @@ Automated rectangle tests prove that all classifier outputs are preserved after
 safe clamping and rendered; they do not establish real-world detection quality,
 false-positive rate, performance, or compliance with the professor's final
 multi-face visual acceptance criterion.
+
+## PR #04 actual results
+
+Validated locally on 2026-11-29 using Windows 10.0.22631 x64 and .NET SDK
+10.0.402.
+
+| Check | Result |
+|---|---|
+| Restore | Passed; all projects up to date |
+| Format verification | Passed; exit code 0 |
+| Release build | Passed with 0 warnings and 0 errors |
+| Core tests | Passed: 44, failed: 0, skipped: 0 |
+| Integration tests | Passed: 38, failed: 0, skipped: 0 |
+| Storage/deletion | Generated-ID paths, invalidation, label deletion, reset, traversal resistance passed |
+| Enrollment | Zero/multiple detection rejection and 100 × 100 grayscale normalization passed |
+| LBPH | Two generated labels trained, saved, loaded, mapped, predicted, and rejected as Unknown by threshold tests |
+| Visible Dataset UI | Passed: all required accessible controls present, responsive, clean close |
+| Private data after UI inspection | Zero entries; no sample/model/metadata created |
+| Positive real-face training | **Not run**; no authorized consented sample |
+| Two-person recognition | **Not run** |
+| Unknown-person rejection | **Not run** |
+| Camera recognition | **Not run** |
+| GitHub Actions | Pending until PR #04 is opened |
+
+Generated patterns prove storage and algorithm wiring only. They do not establish
+recognition accuracy, demographic behavior, real-person separation, threshold
+quality, or production identity performance.

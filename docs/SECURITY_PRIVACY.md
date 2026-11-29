@@ -52,6 +52,14 @@ stored, linked across frames, assigned identities, uploaded, or used for access,
 attendance, discipline, safety, or another decision. No real-face manual test
 is performed without explicit authorization and informed consent.
 
+PR #04 enrollment requires a visible ownership/consent confirmation and explicit
+file selection. Original images and camera frames are never copied to storage;
+only 100 × 100 normalized grayscale face crops are retained. Display labels stay
+in metadata and generated GUIDs own filesystem names. Adding or deleting data
+invalidates the model. Confirmed label deletion removes its crops and model;
+confirmed Reset removes samples, metadata, model, and temporary state below the
+validated local-data root.
+
 ## Local storage and deletion
 
 Future local data will be placed below `local-data/`, never `assets/`. The

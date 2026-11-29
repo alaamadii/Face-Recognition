@@ -42,17 +42,17 @@ and Core-owned results. App converts presentation images and updates controls.
 |---|---|---|
 | MainForm | Responsive recognition view, navigation, commands, UI dispatch, status, preview ownership | Camera/image sources implemented |
 | MetricCard | Repeated accessible result/status presentation | Implemented |
-| TrainingForm | Explicit sample management, training, deletion | Planned |
-| Dataset/Settings views | Truthful in-form planned-feature information | Implemented as placeholders |
+| Dataset view | Consent, label/sample management, training, deletion/reset | Implemented |
+| Settings view | Truthful planned-feature information | Implemented as placeholder |
 | ApplicationState | Valid high-level operation transitions | Implemented |
 | ApplicationCapabilities | UI-independent valid-command mapping | Implemented and tested |
 | CameraService | Open/read/stop camera and own VideoCapture/capture worker | Implemented and hardware-free tested |
 | ImageService | Validate/decode user-selected images | Implemented and integration tested |
 | FaceDetectionService | Decode previews, preprocess, load cascade, and return all bounded face regions | Implemented and integration tested |
-| FaceRecognitionService | Normalize face ROIs and return LBPH predictions | Planned |
-| DatasetService | Validate labels/samples and local paths | Planned |
-| TrainingService | Train LBPH from valid samples | Planned |
-| ModelStorageService | Atomically save/load/delete model and metadata | Planned |
+| LbphRecognitionService | Normalize face ROIs and return Known/Unknown plus distance | Implemented and integration tested |
+| DatasetStore | Generated-ID local metadata, samples, invalidation, deletion | Implemented and integration tested |
+| EnrollmentService | Require exactly one detection and normalize the crop | Implemented and integration tested |
+| LbphTrainingService | Validate and train/save local LBPH model | Implemented and integration tested |
 
 `ICameraService` exists in Core because App consumes it and Infrastructure
 implements it. The concrete image service stays in Infrastructure until another
@@ -189,8 +189,22 @@ bitmap after detaching it.
 
 `assets/models/` is for reviewed, distributable detector assets only.
 `local-data/` is ignored and will hold samples, label metadata, and trained
-models. Future writes should use a temporary file plus atomic replacement where
-supported. Deletion must cover both metadata and biometric files.
+models. PR #04 uses generated IDs rather than display labels in paths:
+
+```text
+local-data/
+├── dataset.json
+├── samples/<label-guid>/<sample-guid>.png
+└── model/
+    ├── lbph.yml
+    └── model.json
+```
+
+Only normalized 100 × 100 grayscale crops are stored. Dataset JSON writes use a
+same-directory temporary file and replacement; model files are prepared in a
+temporary directory before replacement. Dataset mutations invalidate the model.
+Selected-label deletion removes its crop directory, and Reset removes the
+entire configured root after containment validation.
 
 ## 9. Design approach
 

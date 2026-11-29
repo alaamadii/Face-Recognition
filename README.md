@@ -11,7 +11,7 @@ against voluntary samples.
 
 **Student number:** Not yet provided
 
-**Current phase:** PR #03 — Face detection and rectangle overlays
+**Current phase:** PR #04 — Voluntary local dataset and LBPH recognition
 
 > This is a local classroom demonstration, not an identity-verification,
 > surveillance, attendance, access-control, or safety system. Predictions are
@@ -19,9 +19,9 @@ against voluntary samples.
 
 ## Status
 
-PR #03 adds offline Haar-cascade face detection to camera frames and validated
-local images. Every valid returned region is drawn with a green rectangle and
-the real region count is displayed; identity recognition remains unavailable.
+PR #04 adds explicit consent-gated sample enrollment, ignored local storage,
+LBPH training, experimental Known/Unknown predictions, per-face LBPH distances,
+and complete local deletion. No camera frame is saved automatically.
 
 | Capability | Status |
 |---|---|
@@ -33,7 +33,7 @@ the real region count is displayed; identity recognition remains unavailable.
 | Camera start/stop and preview | Implemented; real-camera preview still needs hardware validation |
 | Local image validation and preview | Implemented and integration tested |
 | Offline face detection and rectangles | Implemented and hardware-free tested; real-face visual acceptance pending |
-| Local sample recognition | Planned for PR #04 |
+| Voluntary dataset, deletion, and LBPH recognition | Implemented and synthetic-test verified; real-face acceptance not run |
 | Authentic screenshots | Planned for PR #06 |
 
 ## Technology
@@ -41,7 +41,7 @@ the real region count is displayed; identity recognition remains unavailable.
 - C# and .NET 10
 - Windows Forms on Windows x64
 - OpenCvSharp4.Windows 4.13.0.20261107 (full runtime)
-- Haar cascade detection implemented; LBPH recognition planned
+- Haar detection and LBPH recognition implemented locally
 - xUnit and GitHub Actions
 - System.Text.Json for planned local metadata
 
@@ -110,8 +110,8 @@ The planned complete workflow is:
 4. Review face rectangles, experimental labels, and LBPH distance values.
 5. Stop the camera and delete local samples/model when finished.
 
-Source input and face detection are implemented through PR #03. Sample
-management, training, and recognition remain deliberately deferred to PR #04.
+Source input, detection, voluntary sample management, deletion, training, and
+experimental recognition are implemented through PR #04.
 
 ## Private data
 
@@ -127,7 +127,8 @@ informed volunteers. See [Security and Privacy](docs/SECURITY_PRIVACY.md).
   still needs a final human acceptance check.
 - The Haar detector can miss faces or produce false positives; no detection
   accuracy claim has been established.
-- No dataset, training workflow, prediction, or deletion UI exists yet.
+- The provisional Unknown threshold is unevaluated and is not an accuracy claim.
+- Real two-person recognition and Unknown-person acceptance have not been run.
 - Green rectangles are experimental face-like regions, not identities.
 - Labels and LBPH predictions remain unavailable.
 - LBPH quality will depend on lighting, pose, camera, and sample diversity.

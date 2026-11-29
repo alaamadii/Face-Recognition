@@ -71,18 +71,33 @@ pixels. A zero result is not an application error, and a rectangle is not proof
 of identity. Record repeatable false positives or misses for later parameter
 review; do not silently tune parameters against one private image.
 
-## Trained model unavailable — planned feature
+## Trained model unavailable or stale
 
-Add sufficient voluntary samples and train again. If model metadata and files
-disagree, remove/reset the local model rather than attempting recognition with
-unknown label mappings.
+Add at least two voluntary labels with one valid sample each and train again.
+Adding or deleting any label/sample intentionally removes the stale model. If
+model metadata and files disagree, reset/retrain rather than attempting
+recognition with unknown mappings.
 
-## No face or multiple faces during enrollment — planned feature
+## No face or multiple faces during enrollment
 
 Use a clear, front-facing sample containing exactly one participating person.
 Improve even lighting, reduce occlusion, and avoid small faces. Detection during
 normal recognition may show multiple faces, but an enrollment sample should be
 unambiguous.
+
+## Local dataset metadata is invalid
+
+Do not edit `dataset.json`, GUID directories, `model.json`, or `lbph.yml`
+manually. Use confirmed **Yerel Veriyi Sıfırla** to remove inconsistent local
+state, then enroll consented samples again. Never copy another person's model or
+metadata into this directory.
+
+## Prediction is unexpectedly Unknown or incorrect
+
+LBPH distance is sensitive to lighting, pose, crop alignment, and sample
+variation. The threshold 70.0 is provisional and unevaluated. Add only consented
+clear samples and retrain; do not reinterpret distance as probability or tune a
+threshold to make one private example appear successful.
 
 ## CI differs from local results
 

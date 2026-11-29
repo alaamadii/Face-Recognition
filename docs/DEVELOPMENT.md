@@ -323,3 +323,85 @@ detection-quality evidence.
 Voluntary sample storage/deletion, LBPH training and prediction, labels,
 distances, Unknown thresholds, camera selection, authentic screenshots, and
 final consent-safe hardware acceptance remain later-phase work.
+
+### Completion
+
+PR #4 passed final-head CI and was merged into `main` on 2026-11-29 as commit
+`c2dd3dc2e57687d52695dcd5d196e2bb14c6e147` after user review.
+
+## PR #04 — Add voluntary dataset and LBPH recognition
+
+- **Date:** 2026-11-29 (Asia/Riyadh)
+- **Branch:** `feat/face-recognition`
+- **Objective:** add consent-gated normalized sample enrollment, safe ignored
+  local storage, deletion/reset, LBPH training, experimental per-face labels and
+  distances, and Unknown handling without production identity claims.
+- **Pull request:** Pending until validated commits are pushed.
+- **Commits:**
+  - `514ce4ac5a67c288a8dae35df01b1b105441848b` — recognition domain, validation, and Training state
+  - `1afd79342efdab8e81f3d55a9ecd84b45a45f022` — contained dataset, normalization, LBPH training, and prediction
+  - `32f18cc9d6749cc48b1f7b7044c53335149bdcf3` — consent-gated Dataset UI and prediction overlays
+  - `3e9a3b70cf0f6274b53f7ef055c2650c1221cf62` — deterministic Core and integration tests
+
+### Implemented changes
+
+- Added Core display-label, dataset-summary, normalized-sample, training,
+  distance, prediction, result, decision, and Training-state models with no
+  filesystem, JSON, UI, drawing, or OpenCV dependency.
+- Added generated GUID label/sample identifiers and versioned `dataset.json`
+  below a caller-supplied contained local-data root. Display labels never become
+  paths.
+- Added explicit image selection and ownership/consent confirmation. Enrollment
+  requires exactly one detected region and stores only a 100 × 100 equalized
+  grayscale PNG crop.
+- Added model invalidation after every dataset mutation, selected-label deletion,
+  and confirmed complete reset of samples, metadata, model, and temporary state.
+- Added asynchronous LBPH training with radius 1, 8 neighbors, 8 × 8 grid,
+  numeric label mapping, temporary model directory, and local metadata.
+- Added serialized local prediction, per-face label or `Bilinmiyor`, raw LBPH
+  distance, multiple-result overlays, and a provisional unevaluated threshold of
+  70.0.
+- Added a responsive Dataset view with label/sample counts, training, deletion,
+  reset, Turkish feedback, and truthful model status.
+- Added generated-pattern tests for validation, storage, traversal protection,
+  metadata consistency, normalization, training, Known/Unknown behavior,
+  missing/corrupt/mismatched models, cancellation, deletion, reset, and overlays.
+
+### Problems and solutions
+
+The first dataset build exposed a missing metadata-path property; the property
+was added without changing the storage layout. The first App integration build
+then found case-sensitive named arguments on the processed-frame record; those
+calls were corrected. Subsequent builds completed with zero warnings.
+
+The existing unanchored privacy pattern `dataset/` also ignored Infrastructure
+and test source directories named `Dataset`. Privacy directory patterns were
+anchored at the repository root; `local-data/*` continues to ignore all runtime
+samples, labels, metadata, and models.
+
+No real face, camera, volunteer label, or private sample was used. The visible
+manual check navigated to the Dataset page through accessibility APIs, found all
+required consent/training/deletion controls, confirmed responsiveness, closed
+cleanly, and left the ignored local-data directory empty.
+
+### Commands and actual results
+
+| Command/check | Result |
+|---|---|
+| Format verification | Passed; exit code 0 |
+| Release build | Passed; 0 warnings, 0 errors |
+| Automated tests | Passed; Core 44/44 and integration 38/38 |
+| Dataset UI launch | Passed; required accessible controls, responsive, clean close |
+| Private local-data after UI check | Passed; zero generated entries |
+| Positive real-face training | Not run; no authorized consented sample |
+| Two-person recognition | Not run |
+| Unknown-person rejection | Not run |
+| Camera recognition | Not run |
+| Final restore/format/build/tests/diff | Passed; restore current, format/diff clean, build 0/0, tests 44 + 38 |
+| GitHub Actions | Pending until PR #04 is opened |
+
+### Scope deliberately deferred
+
+Real-person threshold evaluation, physical-camera recognition, repeated hardware
+acceptance, final error/quality review, authentic consent-safe screenshots, and
+submission packaging remain PR #05–#06 work.

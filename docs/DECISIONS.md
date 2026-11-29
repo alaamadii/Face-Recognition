@@ -163,3 +163,20 @@
 - **Consequences:** Frames may be intentionally skipped. Haar detection remains
   sensitive to pose, lighting, scale, and occlusion, and needs consent-safe
   manual positive/multi-face acceptance before the assignment claim is final.
+
+## ADR-013 — Generated-ID local dataset and provisional LBPH decision
+
+- **Status:** Accepted for the educational demonstration
+- **Context:** Voluntary samples must remain deletable and private, while display
+  labels must never become filesystem paths. Recognition also needs an honest
+  Unknown result without pretending that LBPH distance is probability.
+- **Decision:** Store only 100 × 100 normalized grayscale crops below generated
+  label/sample GUIDs. Keep minimal versioned JSON metadata and an atomically
+  replaced LBPH model directory. Use radius 1, 8 neighbors, an 8 × 8 grid, and
+  isolate a provisional Unknown distance threshold of 70.0.
+- **Rationale:** Generated IDs prevent path traversal through labels; normalized
+  crops minimize retention; model invalidation prevents stale mappings; the
+  explicit threshold avoids always reporting the nearest label.
+- **Consequences:** Any dataset mutation removes the model and requires
+  retraining. The threshold remains unevaluated until consent-safe manual tests
+  and must not be described as confidence, probability, or accuracy.
