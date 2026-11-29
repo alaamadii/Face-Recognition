@@ -7,7 +7,9 @@ models are sensitive biometric-related data. This educational application keeps
 them on the user's machine under the ignored `local-data/` boundary. Source
 code, public documentation, and a reviewed detector cascade are non-private.
 
-No biometric data exists in PR #00.
+PR #02 processes user-selected images and transient camera frames in memory.
+It does not save, upload, log, train on, or automatically retain them. No
+biometric image, capture, label, or trained model is tracked in the repository.
 
 ## Threat model
 
@@ -36,6 +38,12 @@ Camera activation must require a visible click. The UI must show when capture is
 active and expose Stop. Closing the form must cancel capture and release the
 device. The application must not start with Windows, run a hidden background
 camera, upload frames, or track a person across locations.
+
+The implemented camera opens index 0 only from **Kamerayı Başlat**. Captured
+frames are transient managed preview payloads; superseded frames are dropped
+and no automatic screenshot or sample saving exists. Local-image selection is
+explicit, limited by type and size, and does not copy the original into
+`local-data/`.
 
 ## Local storage and deletion
 

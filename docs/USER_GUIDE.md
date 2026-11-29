@@ -2,10 +2,9 @@
 
 ## Current availability
 
-PR #01 provides the main recognition interface and navigation. Camera, image,
-detection, training, and recognition operations remain unavailable. Buttons for
-deferred source operations display an informational message rather than a false
-success state.
+PR #02 provides visible camera start/stop and local image selection. Detection,
+face rectangles, dataset management, training, and recognition remain
+unavailable; result fields therefore stay empty and the face count stays zero.
 
 ## Install and launch the application
 
@@ -31,8 +30,7 @@ unavailable. A webcam is not opened and no personal data is created.
 - **Ayarlar:** planned camera/model/storage information and privacy boundary.
 
 Use Tab to move through navigation and available actions. While Idle,
-**Kamerayı Durdur** and **Önizlemeyi Temizle** are disabled. Selecting Start or
-Select Image currently explains that the operation arrives in PR #02.
+**Kamerayı Durdur** and **Önizlemeyi Temizle** are disabled.
 
 ## Planned recognition workflow
 
@@ -43,18 +41,31 @@ you or an informed volunteer. The application will validate supported formats
 and usable faces. At least two sample classes/labels are required. Choose Train
 Model only after validation succeeds.
 
-### Use the camera — planned PR #02–#04
+### Use the camera
 
-Select Start Camera to open a visible preview. Face rectangles and experimental
-predictions will appear only when the relevant detector/model is available.
-Select Stop Camera before leaving the application. Closing the form will also
-stop and release it.
+1. Open **Tanıma** and select **Kamerayı Başlat**. Camera index 0 is opened only
+   after this visible action.
+2. If available, the raw preview appears and the camera status becomes active.
+3. Select **Kamerayı Durdur** to cancel capture and release the device. Closing
+   the form performs the same cleanup.
 
-### Select an image — planned PR #02–#04
+If the camera is missing, busy, disconnected, or blocked by Windows privacy
+settings, the application shows a Turkish error and enables recovery. Select
+**Önizlemeyi Temizle**, correct the device/permission problem, and retry. No
+frame is saved automatically.
 
-Select Image, choose a supported local file, and review the preview. Every
-detected face will be marked. Clear Preview disposes the displayed image and
-returns to Idle.
+### Select an image
+
+1. Select **Görüntü Seç**.
+2. Choose a readable `.jpg`, `.jpeg`, `.png`, or `.bmp` file no larger than
+   25 MiB. Cancelling the dialog leaves the current state unchanged.
+3. The decoded image appears as a raw preview. It is not copied into the project
+   or uploaded.
+4. Select **Önizlemeyi Temizle** to dispose the display and return to Idle.
+
+An invalid extension, empty file, oversized file, missing file, permission
+failure, or corrupt image produces an actionable Turkish message. Face marking
+and recognition remain planned for PR #03 and PR #04.
 
 ### Understand results — planned PR #04
 

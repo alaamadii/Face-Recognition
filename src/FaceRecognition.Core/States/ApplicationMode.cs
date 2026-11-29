@@ -6,6 +6,7 @@ public enum ApplicationMode
     Idle,
     CameraStarting,
     CameraActive,
+    ImageLoading,
     ImageLoaded,
     Faulted,
 }

@@ -53,4 +53,20 @@ public sealed class ApplicationStateTests
         Assert.Equal("Camera unavailable.", faulted.Message);
         Assert.Null(recovered.Message);
     }
+
+    [Fact]
+    public void ImageLifecycle_LoadsReplacesAndClears()
+    {
+        ApplicationState loading = ApplicationState.Idle.TransitionTo(ApplicationMode.ImageLoading);
+        ApplicationState loaded = loading.TransitionTo(ApplicationMode.ImageLoaded);
+        ApplicationState replacing = loaded.TransitionTo(ApplicationMode.ImageLoading);
+        ApplicationState replaced = replacing.TransitionTo(ApplicationMode.ImageLoaded);
+        ApplicationState cleared = replaced.TransitionTo(ApplicationMode.Idle);
+
+        Assert.Equal(ApplicationMode.ImageLoading, loading.Mode);
+        Assert.Equal(ApplicationMode.ImageLoaded, loaded.Mode);
+        Assert.Equal(ApplicationMode.ImageLoading, replacing.Mode);
+        Assert.Equal(ApplicationMode.ImageLoaded, replaced.Mode);
+        Assert.Equal(ApplicationMode.Idle, cleared.Mode);
+    }
 }

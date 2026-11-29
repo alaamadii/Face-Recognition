@@ -32,7 +32,7 @@ output runtimes, and integration smoke test.
 files, and avoid the Slim or wrong-architecture runtime. Record the complete
 inner exception.
 
-## Camera unavailable — planned feature
+## Camera unavailable
 
 **Symptom:** Start cannot open the selected index.
 
@@ -40,19 +40,20 @@ inner exception.
 using the device, camera index, driver, and physical connection.
 
 **Recovery:** close competing software, grant desktop-app permission, reconnect
-the camera, or choose another index. The app must remain usable and show an
-understandable error.
+the camera, select **Önizlemeyi Temizle**, and retry. PR #02 opens default index
+0; selectable camera indices are deferred.
 
-## Camera frame cannot be read — planned feature
+## Camera frame cannot be read
 
 Stop capture, release the device, and retry once after checking the connection.
 Do not leave the application in an active state after read failure.
 
-## Selected image is invalid — planned feature
+## Selected image is invalid
 
-Choose a readable local JPEG, PNG, or BMP with a supported extension and valid
-content. Renaming a non-image file does not make it valid. Very large images may
-be rejected to protect memory and responsiveness.
+Choose a readable local `.jpg`, `.jpeg`, `.png`, or `.bmp` file no larger than
+25 MiB. Renaming a non-image file does not make it valid because content is
+decoded before display. Confirm the file still exists and your Windows account
+can read it.
 
 ## Detection model missing or invalid — planned feature
 

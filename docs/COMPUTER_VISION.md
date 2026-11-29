@@ -7,8 +7,22 @@ rectangles. **Face recognition** compares a normalized detected region with a
 small trained local set and returns a label candidate. A detector does not know
 identity, and recognition must not run on an arbitrary full frame.
 
-Both are planned. PR #00 only proves that the full OpenCV native runtime and
-LBPH module can load; it does not perform either operation.
+Both remain planned. PR #02 supplies raw camera frames and decoded local images
+to the preview but performs neither detection nor recognition.
+
+## Implemented input pipeline
+
+Infrastructure owns `VideoCapture`, `Mat`, file metadata, and OpenCV decoding.
+It converts each accepted source into a copied, managed PNG payload plus width
+and height before crossing into Core/App. App creates and owns the display
+bitmap, marshals camera updates to the UI thread, and keeps only the latest
+pending frame. This boundary prevents Core from depending on OpenCV,
+`System.Drawing`, WinForms, paths, or native handles.
+
+Accepted local inputs are JPEG, PNG, and BMP files no larger than 25 MiB.
+Extension, existence, length, and actual decodability are checked. The original
+file is never modified, copied into project storage, or uploaded. Camera and
+image previews remain unannotated until PR #03.
 
 ## Planned detection: Haar cascade
 

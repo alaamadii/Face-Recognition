@@ -40,22 +40,23 @@ and Core-owned results. App converts presentation images and updates controls.
 
 | Component | Responsibility | Status |
 |---|---|---|
-| MainForm | Responsive recognition view, navigation, commands, status, preview ownership | Interface implemented; sources planned |
+| MainForm | Responsive recognition view, navigation, commands, UI dispatch, status, preview ownership | Camera/image sources implemented |
 | MetricCard | Repeated accessible result/status presentation | Implemented |
 | TrainingForm | Explicit sample management, training, deletion | Planned |
 | Dataset/Settings views | Truthful in-form planned-feature information | Implemented as placeholders |
 | ApplicationState | Valid high-level operation transitions | Implemented |
 | ApplicationCapabilities | UI-independent valid-command mapping | Implemented and tested |
-| CameraService | Open/read/stop camera and own VideoCapture | Planned |
-| ImageService | Validate/decode user-selected images | Planned |
+| CameraService | Open/read/stop camera and own VideoCapture/capture worker | Implemented and hardware-free tested |
+| ImageService | Validate/decode user-selected images | Implemented and integration tested |
 | FaceDetectionService | Load cascade and return all face regions | Planned |
 | FaceRecognitionService | Normalize face ROIs and return LBPH predictions | Planned |
 | DatasetService | Validate labels/samples and local paths | Planned |
 | TrainingService | Train LBPH from valid samples | Planned |
 | ModelStorageService | Atomically save/load/delete model and metadata | Planned |
 
-Interfaces will be introduced when their first implementation or test double is
-needed; PR #01 continues to avoid speculative service contracts.
+`ICameraService` exists in Core because App consumes it and Infrastructure
+implements it. The concrete image service stays in Infrastructure until another
+consumer requires a Core-facing contract.
 
 ### Implemented presentation structure
 
@@ -74,8 +75,10 @@ flowchart LR
 ```
 
 The form uses WinForms layout containers and font-based autoscaling. It owns and
-disposes any PictureBox image when replaced, cleared, or closed. PR #01 does not
-create capture workers, timers, native frames, or file dialogs.
+disposes every PictureBox bitmap when replaced, cleared, or closed. Camera
+events carry immutable copied PNG bytes and dimensions. MainForm retains only
+the latest pending frame, posts one UI-thread callback, and drops superseded
+frames so capture cannot build an unbounded UI queue.
 
 ## 4. Planned recognition sequence
 
@@ -111,8 +114,11 @@ stateDiagram-v2
     CameraStarting --> CameraActive: open succeeded
     CameraStarting --> Idle: cancelled/stopped
     CameraActive --> Idle: stop/close
-    Idle --> ImageLoaded: valid image selected
-    ImageLoaded --> ImageLoaded: replace image
+    Idle --> ImageLoading: image selected
+    ImageLoading --> ImageLoaded: decode succeeded
+    ImageLoading --> Idle: cancelled/recovered
+    ImageLoading --> Faulted: failure
+    ImageLoaded --> ImageLoading: replace image
     ImageLoaded --> CameraStarting: start camera
     ImageLoaded --> Idle: clear
     Idle --> Faulted: failure
@@ -123,8 +129,8 @@ stateDiagram-v2
 ```
 
 `ApplicationState` implements these transitions without UI or hardware.
-`ApplicationCapabilities` now maps each mode to Start, Stop, Select, and Clear
-availability; MainForm applies that mapping to controls.
+`ApplicationCapabilities` maps every mode, including ImageLoading, to Start,
+Stop, Select, and Clear availability; MainForm applies that mapping to controls.
 
 ## 6. Native resource lifecycle
 
@@ -155,6 +161,8 @@ bitmap after detaching it.
 - Partially created native resources are disposed in `finally`/`using` paths.
 - Invalid or missing models yield “model unavailable”; they do not silently
   label a face.
+- Local images are limited to `.jpg`, `.jpeg`, `.png`, and `.bmp`, are rejected
+  when empty or over 25 MiB, and must decode successfully before display.
 
 ## 8. Storage boundary
 

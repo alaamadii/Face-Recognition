@@ -1,6 +1,6 @@
 # Submission Checklist
 
-Status is truthful as of PR #01. `[ ]` means incomplete or unverified; `[x]`
+Status is truthful as of PR #02 implementation. `[ ]` means incomplete or unverified; `[x]`
 means supported by repository evidence.
 
 ## Professor requirements
@@ -9,9 +9,9 @@ means supported by repository evidence.
 - [ ] FR-002 faces detected and marked with rectangles
 - [ ] FR-003 at least two voluntary local labels recognized
 - [ ] FR-004 predicted label and LBPH distance displayed
-- [ ] FR-005 Camera Start operation
-- [ ] FR-006 Camera Stop operation and resource release
-- [ ] FR-007 Select Image operation
+- [x] FR-005 Camera Start operation implemented and service-tested
+- [x] FR-006 Camera Stop operation and resource release service-tested
+- [x] FR-007 Select Image operation implemented and integration-tested
 - [ ] FR-008 understandable camera/model errors
 - [x] FR-009 C# OpenCV dependency and camera-free native compatibility test
 - [x] FR-010 WinForms PictureBox presentation
@@ -27,6 +27,8 @@ means supported by repository evidence.
 - [x] State foundation and deterministic Core tests
 - [x] Responsive main interface and Turkish navigation
 - [x] State-driven Start/Stop/Select/Clear availability
+- [x] Managed preview boundary keeps OpenCV/drawing/filesystem details out of Core
+- [x] Hardware-free camera lifecycle and local-image integration tests
 - [x] Windows CI workflow created
 - [x] GitHub CI confirmed green for PR #00
 
@@ -36,8 +38,9 @@ means supported by repository evidence.
 - [x] Automated tests completed and recorded for PR #01
 - [x] Formatting verification completed and recorded for PR #01
 - [ ] Physical camera start/stop manually tested
-- [ ] Camera unavailable/permission scenarios tested
-- [ ] Invalid image, no-face, and multiple-face scenarios tested
+- [x] Camera unavailable scenario manually tested with responsive recovery
+- [x] Invalid/unsupported/corrupt/oversized image scenarios tested automatically
+- [ ] No-face and multiple-face scenarios tested (detection not implemented)
 - [ ] Missing cascade/model scenarios tested
 - [ ] Repeated stop/close disposal tested
 - [x] PR #01 interface navigation/resizing/keyboard behavior validated
@@ -61,6 +64,8 @@ means supported by repository evidence.
 - [x] PR #00 opened and CI confirmed
 - [x] PR #01 opened
 - [x] PR #01 CI confirmed
+- [x] PR #02 opened
+- [x] PR #02 CI confirmed on its implementation/documentation head
 - [ ] All later phase PRs reviewed
 - [ ] Meaningful final commit history reviewed
 - [x] Student name: Alaa Madi

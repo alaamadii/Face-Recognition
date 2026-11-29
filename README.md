@@ -11,7 +11,7 @@ against voluntary samples.
 
 **Student number:** Not yet provided
 
-**Current phase:** PR #01 — WinForms application interface
+**Current phase:** PR #02 — Camera and image input
 
 > This is a local classroom demonstration, not an identity-verification,
 > surveillance, attendance, access-control, or safety system. Predictions are
@@ -19,19 +19,19 @@ against voluntary samples.
 
 ## Status
 
-PR #01 adds the responsive WinForms recognition workspace, Turkish navigation,
-PictureBox preview surface, truthful status cards, accessible command states,
-and planned Dataset/Settings views. Camera input, image loading, detection,
-sample management, training, and recognition are not yet implemented.
+PR #02 connects the recognition workspace to visible, user-initiated camera
+capture and validated local JPEG, PNG, and BMP images. Frames remain local and
+are displayed without detection or recognition overlays.
 
 | Capability | Status |
 |---|---|
 | Layered .NET 10 solution | Implemented |
 | Responsive Windows Forms interface | Implemented and manually validated |
-| PictureBox preview and truthful result/status display | Implemented; no source connected yet |
+| PictureBox preview and truthful result/status display | Implemented for camera and local images |
 | Core state and operation availability | Implemented and unit tested |
 | Native OpenCV and LBPH loading | Compatibility test implemented |
-| Camera start/stop and preview | Planned for PR #02 |
+| Camera start/stop and preview | Implemented; real-camera preview still needs hardware validation |
+| Local image validation and preview | Implemented and integration tested |
 | Face detection rectangles | Planned for PR #03 |
 | Local sample recognition | Planned for PR #04 |
 | Authentic screenshots | Planned for PR #06 |
@@ -54,7 +54,7 @@ suitable for this project.
 - Windows 10 or 11, x64
 - .NET SDK 10.0.402 (pinned by `global.json`)
 - Git
-- A webcam only for later manual camera tests
+- A webcam only for manual camera-preview validation
 
 No Python, database, cloud API, paid service, GPU, or webcam is needed to build
 and run the automated tests.
@@ -97,9 +97,10 @@ See [Architecture](docs/ARCHITECTURE.md),
 
 ## User workflow
 
-The current interface supports navigation among Tanıma, Veri Seti, and Ayarlar,
-shows the inactive camera/model state, and explains when a requested operation
-belongs to a later phase. It does not open a camera or image yet.
+On Tanıma, choose **Kamerayı Başlat** for a visible camera preview, stop it with
+**Kamerayı Durdur**, or choose **Görüntü Seç** to load a local `.jpg`, `.jpeg`,
+`.png`, or `.bmp` file up to 25 MiB. **Önizlemeyi Temizle** releases the current
+display. Detection and recognition values remain empty until later phases.
 
 The planned complete workflow is:
 
@@ -109,8 +110,8 @@ The planned complete workflow is:
 4. Review face rectangles, experimental labels, and LBPH distance values.
 5. Stop the camera and delete local samples/model when finished.
 
-Only the interface portion is implemented in PR #01. The operational steps are
-deliberately deferred to PRs #02–#04.
+Source input is implemented in PR #02. Face detection, sample management,
+training, and recognition remain deliberately deferred to PRs #03–#04.
 
 ## Private data
 
@@ -120,10 +121,13 @@ informed volunteers. See [Security and Privacy](docs/SECURITY_PRIVACY.md).
 
 ## Known limitations
 
-- Camera and image operations are not implemented yet.
+- The camera service is implemented, but the available test machine could not
+  open its default camera; a successful live hardware preview is not yet recorded.
+- Image file decoding is automated-test verified; interactive file selection
+  still needs a final human acceptance check.
 - No detector or verified Haar model is included yet.
 - No dataset, training workflow, prediction, or deletion UI exists yet.
-- The interface has been manually validated, but camera hardware has not.
+- Raw previews contain no face rectangles, labels, or predictions.
 - LBPH quality will depend on lighting, pose, camera, and sample diversity.
 - There is no liveness or spoof detection.
 
