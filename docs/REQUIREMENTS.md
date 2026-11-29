@@ -6,8 +6,8 @@ Face Recognition Studio is a local Windows desktop demonstration for YMH219.
 It will display camera or image input, detect and mark faces, and predict labels
 from a small voluntary local dataset. It is not a production biometric system.
 
-PR #03 adds offline face detection and rectangle overlays without identity
-recognition. Status values below distinguish implementation, automated
+PR #04 adds voluntary local dataset management, deletion, LBPH training, and
+experimental recognition. Status values below distinguish implementation, automated
 evidence, manual evidence, planned work, and hardware-dependent checks.
 
 ## 2. Actors and scenarios
@@ -31,17 +31,17 @@ in the foreground.
 |---|---|---|---|
 | FR-001 | Display a webcam frame or selected image in a PictureBox. | Foreground preview visibly matches the chosen source. | Implemented PR #02; image decoding automated; physical preview acceptance pending |
 | FR-002 | Detect every visible face and draw rectangles. | A verified image with multiple faces shows one rectangle per detected face. | Implemented PR #03; multiple returned regions automated; real multi-face visual acceptance not run |
-| FR-003 | Recognize at least two voluntary labels. | A locally trained model accepts two valid classes and produces experimental predictions. | Planned, PR #04 |
-| FR-004 | Display predicted label and score where available. | Each prediction shows a label and LBPH distance clearly identified as distance. | Planned, PR #04 |
+| FR-003 | Recognize at least two voluntary labels. | A locally trained model accepts two valid classes and produces experimental predictions. | Implemented and synthetic-test verified PR #04; real two-person acceptance not run |
+| FR-004 | Display predicted label and score where available. | Each prediction shows a label and LBPH distance clearly identified as distance. | Implemented PR #04; per-face overlays plus single/multiple summaries |
 | FR-005 | Provide Camera Start. | User action opens an available camera once and shows active state. | Implemented and service-tested PR #02; successful physical open pending |
 | FR-006 | Provide Camera Stop. | Stop ends capture and releases native resources without closing the app. | Implemented and service-tested PR #02; hardware repetition pending |
 | FR-007 | Provide Select Image. | Supported image selection stops conflicting capture and displays the image. | Implemented and integration-tested PR #02; interactive display acceptance pending |
-| FR-008 | Show understandable camera/model errors. | Missing/busy camera and missing/invalid model produce actionable feedback without a crash. | Camera/image/cascade errors implemented; trained-model errors planned |
+| FR-008 | Show understandable camera/model errors. | Missing/busy camera and missing/invalid model produce actionable feedback without a crash. | Camera/image/cascade/LBPH model errors implemented and tested |
 | FR-009 | Use a C# OpenCV library. | Full OpenCvSharp Windows runtime loads in an automated smoke test. | Implemented; camera, decoding, cascade, and LBPH binding tests use OpenCvSharp |
 | FR-010 | Use Windows Forms and PictureBox. | Application is WinForms; the recognition screen uses PictureBox. | Implemented and manually verified PR #01 |
 | FR-011 | Clear the preview. | Clear returns to a safe idle display and disposes the prior image. | Implemented PR #02; camera-fault recovery manually verified |
-| FR-012 | Manage voluntary samples explicitly. | Add/delete actions require user choice; no background collection occurs. | Planned, PR #04 |
-| FR-013 | Delete local biometric state. | User can remove samples, metadata, and trained model with confirmation. | Planned, PR #04 |
+| FR-012 | Manage voluntary samples explicitly. | Add/delete actions require user choice; no background collection occurs. | Implemented PR #04 with consent confirmation and normalized crops only |
+| FR-013 | Delete local biometric state. | User can remove samples, metadata, and trained model with confirmation. | Implemented and temporary-directory tested PR #04 |
 | FR-014 | Prevent conflicting operations. | Camera/image/training commands are enabled only in valid states. | Camera/image state mapping implemented, tested, and wired to UI |
 
 ## 4. Non-functional requirements
@@ -84,11 +84,11 @@ in the foreground.
 |---|---|---|
 | FR-001, FR-005–007, FR-011 | MainForm, CameraService, ImageService | PR #02 Core/integration tests; manual unavailable-camera recovery; live hardware/image display pending |
 | FR-002 | FaceDetectionService and overlay renderer | PR #03 region/clamping, real-cascade no-face, checksum, and overlay tests; real-face visual checks pending |
-| FR-003, FR-004 | DatasetService, TrainingService, FaceRecognitionService | PR #04 tests with consented local manual samples |
+| FR-003, FR-004 | DatasetStore, LbphTrainingService, LbphRecognitionService | PR #04 generated-pattern tests; consented manual acceptance not run |
 | FR-008 | Service result/error mapping and UI feedback | PRs #02–#05 negative tests |
 | FR-009 | Infrastructure package and native smoke test | `OpenCvRuntimeCompatibilityTests` |
 | FR-010 | WinForms App and recognition PictureBox | Release build and PR #01 manual UI inspection |
-| FR-012, FR-013 | TrainingForm and ignored local storage | PR #04 storage/deletion tests |
+| FR-012, FR-013 | Consent-gated Dataset view and ignored local storage | PR #04 storage/invalidation/deletion/reset tests |
 | FR-014 | `ApplicationState`, `ApplicationCapabilities`, command availability | Core tests and PR #01 accessibility/manual review |
 | SEC-001–007 | UI behavior, ignored local-data, deletion workflow, documentation | Privacy review and manual acceptance checklist |
 
@@ -148,3 +148,23 @@ in the foreground.
   cancellation, disposal, and overlay drawing.
 - Positive real-face and real multi-face visual acceptance are not run because
   no explicitly authorized consented sample was supplied.
+
+## 12. PR #04 acceptance
+
+- Display labels are metadata only; generated GUIDs own every directory and
+  filename under the caller-supplied ignored `local-data` root.
+- Enrollment requires visible consent confirmation and exactly one detected
+  face; only a 100 × 100 equalized grayscale crop is stored.
+- Training requires at least two labels and one sample per label and writes an
+  atomic LBPH model/metadata directory.
+- Dataset mutations remove the existing model; selected-label deletion and
+  confirmed reset remove local samples and model state.
+- LBPH uses radius 1, 8 neighbors, an 8 × 8 grid, and an explicitly provisional
+  unevaluated Unknown distance threshold of 70.0.
+- Every detected face receives an experimental label or `Bilinmiyor` plus raw
+  LBPH distance; multiple results remain visible on their overlays.
+- Generated-pattern tests cover storage, traversal protection, metadata,
+  normalization, training, model loading/mapping, Known/Unknown decisions,
+  deletion, reset, cancellation, and corrupt/missing model failures.
+- Real-face training, two-person recognition, Unknown-person rejection, and
+  camera recognition are not run because no consented samples were authorized.

@@ -1,6 +1,20 @@
 # Local private data
 
-This directory is reserved for voluntary face samples, label metadata, and
-locally trained recognition models created by later phases. Its contents are
-ignored by Git except for this notice. Never commit biometric data from this
-directory.
+This ignored directory contains only user-created local state:
+
+```text
+dataset.json
+samples/<generated-label-guid>/<generated-sample-guid>.png
+model/lbph.yml
+model/model.json
+```
+
+Samples are 100 × 100 normalized grayscale face crops created only from images
+the user explicitly selects after confirming ownership or informed consent.
+Original images and camera frames are not saved. Display labels are metadata;
+generated GUIDs are used for every directory and filename.
+
+Adding or deleting dataset content invalidates the trained model. The Dataset
+view can delete a selected label and its crops or reset this entire directory.
+Never commit, copy, or share any content from this directory. Filesystem reset
+does not guarantee secure erasure from backups or SSD history.

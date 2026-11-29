@@ -7,8 +7,8 @@ rectangles. **Face recognition** compares a normalized detected region with a
 small trained local set and returns a label candidate. A detector does not know
 identity, and recognition must not run on an arbitrary full frame.
 
-Face detection is implemented in PR #03. Recognition remains planned for
-PR #04; a detected rectangle never establishes identity.
+Face detection is implemented in PR #03 and experimental LBPH recognition in
+PR #04. A detected rectangle or predicted label never establishes identity.
 
 ## Implemented input pipeline
 
@@ -55,23 +55,25 @@ non-intersecting regions are discarded; all valid regions are preserved and
 rendered on an App-owned copy. Camera processing uses a one-frame bounded queue
 so slow detection drops superseded frames instead of accumulating work.
 
-## Planned recognition: LBPH
+## Implemented recognition: LBPH
 
 Local Binary Patterns Histograms describes each grayscale face through local
 texture comparisons, divides the image into a grid, and compares histograms.
 OpenCV's `LBPHFaceRecognizer` supports small local datasets and incremental
 educational demonstrations without a GPU or cloud service.
 
-Training samples must be detected, cropped, converted to grayscale, and resized
-to the same dimensions. A label-ID map will be stored separately as local JSON.
+Training samples are detected, cropped, converted to grayscale, resized to
+100 × 100, and histogram-equalized. A generated numeric-label map is stored
+separately as local JSON.
 Prediction returns an integer model label and a numeric distance. Lower distance
 generally means closer under this model; the value is **not** a probability,
 accuracy percentage, or verified identity.
 
-An “Unknown” decision requires a threshold chosen and documented through local
-evaluation. PR #00 does not choose a threshold because no representative,
-consented dataset has been evaluated. The application must not always display
-the nearest label.
+LBPH uses radius 1, 8 neighbors, and an 8 × 8 grid. PR #04 isolates a provisional
+Unknown threshold of 70.0: distances at or below it are shown with the mapped
+label and larger distances as `Bilinmiyor`. This threshold is intentionally
+marked unevaluated because no representative consented dataset has been tested;
+it is not a probability, accuracy, or universal operating point.
 
 ## Dataset and model lifecycle
 

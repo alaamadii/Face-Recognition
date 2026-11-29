@@ -2,10 +2,8 @@
 
 ## Current availability
 
-PR #03 provides visible camera start/stop, local image selection, and offline
-face detection. Valid detected regions are outlined in green and counted.
-Dataset management, training, and identity recognition remain unavailable, so
-the label and LBPH distance fields stay empty.
+PR #04 adds explicit voluntary sample enrollment, local LBPH training,
+experimental labels/distances, Unknown handling, and complete local deletion.
 
 ## Install and launch the application
 
@@ -35,12 +33,16 @@ Use Tab to move through navigation and available actions. While Idle,
 
 ## Planned recognition workflow
 
-### Prepare voluntary samples — planned PR #04
+### Prepare voluntary samples
 
-Open Veri Seti, choose a label, and explicitly select clear images belonging to
-you or an informed volunteer. The application will validate supported formats
-and usable faces. At least two sample classes/labels are required. Choose Train
-Model only after validation succeeds.
+1. Open **Veri Seti** and enter a nickname or display label.
+2. Confirm that you own the images or have informed voluntary consent.
+3. Add the label, select it, and choose local sample images explicitly.
+4. Each enrollment image must contain exactly one detected face. Only a
+   normalized 100 × 100 grayscale crop is stored; the original is not copied.
+5. Create at least two labels with at least one valid sample each, then choose
+   **LBPH Modelini Eğit**. Multiple varied samples are recommended, but no
+   quality or accuracy level is promised.
 
 ### Use the camera
 
@@ -77,17 +79,19 @@ miss profiles, small faces, difficult lighting, or occlusion and can produce
 false positives. The count is the number of valid returned regions, not a count
 of verified people or identities.
 
-### Understand results — planned PR #04
+### Understand recognition results
 
-“Unknown” means no acceptable local match was produced. A displayed LBPH value
-is distance: lower generally means closer under the trained local model, but it
-is not a probability, accuracy score, or verified identity.
+`Bilinmiyor` means the nearest candidate exceeded the provisional distance
+threshold. A displayed LBPH value is distance: lower generally means closer
+under this local model, but it is not probability, confidence, accuracy, or
+verified identity. Multiple faces show individual overlay labels/distances.
 
-### Remove local data — planned PR #04
+### Remove local data
 
-Use Dataset deletion for selected samples and Reset Local Data for all samples,
-label metadata, and the trained model. Confirm the operation. The application
-cannot guarantee secure erasure from filesystem backups or SSD history.
+Use **Seçili Etiketi Sil** to remove that label, all its normalized crops, and
+the now-stale model. Use **Yerel Veriyi Sıfırla** to remove all labels, crops,
+metadata, and the trained model after confirmation. The application cannot
+guarantee secure erasure from backups or SSD history.
 
 ## Responsible use
 

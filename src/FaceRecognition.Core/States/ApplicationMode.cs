@@ -8,5 +8,6 @@ public enum ApplicationMode
     CameraActive,
     ImageLoading,
     ImageLoaded,
+    Training,
     Faulted,
 }

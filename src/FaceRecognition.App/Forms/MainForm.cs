@@ -5,8 +5,10 @@ using FaceRecognition.Core.Models;
 using FaceRecognition.Core.States;
 using FaceRecognition.Core.Validation;
 using FaceRecognition.Infrastructure.Camera;
+using FaceRecognition.Infrastructure.Dataset;
 using FaceRecognition.Infrastructure.Detection;
 using FaceRecognition.Infrastructure.Imaging;
+using FaceRecognition.Infrastructure.Recognition;
 
 namespace FaceRecognition.App.Forms;
 
@@ -19,38 +21,67 @@ public partial class MainForm : Form
     private readonly ICameraService cameraService;
     private readonly ImageService imageService;
     private readonly IFaceDetectionService faceDetectionService;
+    private readonly DatasetStore datasetStore;
+    private readonly EnrollmentService enrollmentService;
+    private readonly LbphTrainingService trainingService;
+    private readonly LbphRecognitionService recognitionService;
     private readonly CancellationTokenSource formLifetimeCancellation = new();
     private readonly object cameraPipelineLock = new();
     private ApplicationState applicationState = ApplicationState.Idle;
     private Channel<PreviewFrame>? cameraFrameChannel;
     private CancellationTokenSource? cameraDetectionCancellation;
     private Task? cameraDetectionTask;
+    private volatile bool modelAvailable;
     private bool shutdownInProgress;
     private bool shutdownComplete;
 
     public MainForm()
+        : this(CreateComposition())
+    {
+    }
+
+    private MainForm(AppComposition composition)
         : this(
-            new CameraService(),
-            new ImageService(),
-            new FaceDetectionService(GetCascadePath()))
+            composition.CameraService,
+            composition.ImageService,
+            composition.FaceDetectionService,
+            composition.DatasetStore,
+            composition.EnrollmentService,
+            composition.TrainingService,
+            composition.RecognitionService)
     {
     }
 
     internal MainForm(
         ICameraService cameraService,
         ImageService imageService,
-        IFaceDetectionService faceDetectionService)
+        IFaceDetectionService faceDetectionService,
+        DatasetStore datasetStore,
+        EnrollmentService enrollmentService,
+        LbphTrainingService trainingService,
+        LbphRecognitionService recognitionService)
     {
         this.cameraService = cameraService ?? throw new ArgumentNullException(nameof(cameraService));
         this.imageService = imageService ?? throw new ArgumentNullException(nameof(imageService));
         this.faceDetectionService = faceDetectionService ?? throw new ArgumentNullException(nameof(faceDetectionService));
+        this.datasetStore = datasetStore ?? throw new ArgumentNullException(nameof(datasetStore));
+        this.enrollmentService = enrollmentService ?? throw new ArgumentNullException(nameof(enrollmentService));
+        this.trainingService = trainingService ?? throw new ArgumentNullException(nameof(trainingService));
+        this.recognitionService = recognitionService ?? throw new ArgumentNullException(nameof(recognitionService));
 
         InitializeComponent();
+        InitializeDatasetPage();
         cameraService.FrameReady += CameraService_FrameReady;
         cameraService.Faulted += CameraService_Faulted;
         ShowSection(ApplicationSection.Recognition);
         ResetRecognitionDisplay();
         ApplyApplicationState(applicationState);
+    }
+
+    protected override async void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        await RefreshDatasetViewAsync();
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
@@ -79,8 +110,11 @@ public partial class MainForm : Form
     private void RecognitionNavigationButton_Click(object? sender, EventArgs e) =>
         ShowSection(ApplicationSection.Recognition);
 
-    private void DatasetNavigationButton_Click(object? sender, EventArgs e) =>
+    private async void DatasetNavigationButton_Click(object? sender, EventArgs e)
+    {
         ShowSection(ApplicationSection.Dataset);
+        await RefreshDatasetViewAsync();
+    }
 
     private void SettingsNavigationButton_Click(object? sender, EventArgs e) =>
         ShowSection(ApplicationSection.Settings);
@@ -177,20 +211,22 @@ public partial class MainForm : Form
             CancellationToken cancellationToken = formLifetimeCancellation.Token;
             PreviewFrame frame = await imageService.LoadAsync(dialog.FileName, cancellationToken);
             FaceDetectionResult detection = await faceDetectionService.DetectAsync(frame, cancellationToken);
-            Bitmap bitmap = await Task.Run(() => FaceOverlayRenderer.CreateBitmap(detection), cancellationToken);
+            ProcessedFrame processed = await AnalyzeFrameAsync(detection, cancellationToken);
 
             if (shutdownInProgress)
             {
-                bitmap.Dispose();
+                processed.Bitmap.Dispose();
                 return;
             }
 
-            ReplacePreviewImage(bitmap);
-            UpdateDetectedFaces(detection.Regions.Count);
+            ApplyProcessedFrame(processed);
             ApplyApplicationState(applicationState.TransitionTo(ApplicationMode.ImageLoaded));
-            SetFeedback(
-                CreateDetectionFeedback(detection.Regions.Count, frame.Width, frame.Height),
-                FeedbackTone.Success);
+            if (processed.RecognitionError is null)
+            {
+                SetFeedback(
+                    CreateDetectionFeedback(detection.Regions.Count, frame.Width, frame.Height),
+                    FeedbackTone.Success);
+            }
         }
         catch (OperationCanceledException) when (shutdownInProgress)
         {
@@ -295,8 +331,8 @@ public partial class MainForm : Form
                 FaceDetectionResult detection = await faceDetectionService
                     .DetectAsync(frame, cancellationToken)
                     .ConfigureAwait(false);
-                Bitmap bitmap = FaceOverlayRenderer.CreateBitmap(detection);
-                await ApplyCameraDetectionAsync(bitmap, detection.Regions.Count, cancellationToken)
+                ProcessedFrame processed = await AnalyzeFrameAsync(detection, cancellationToken).ConfigureAwait(false);
+                await ApplyCameraDetectionAsync(processed, cancellationToken)
                     .ConfigureAwait(false);
             }
         }
@@ -318,8 +354,7 @@ public partial class MainForm : Form
     }
 
     private Task ApplyCameraDetectionAsync(
-        Bitmap bitmap,
-        int detectedFaceCount,
+        ProcessedFrame processed,
         CancellationToken cancellationToken)
     {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -336,19 +371,18 @@ public partial class MainForm : Form
                         shutdownInProgress ||
                         applicationState.Mode is not (ApplicationMode.CameraStarting or ApplicationMode.CameraActive))
                     {
-                        bitmap.Dispose();
+                        processed.Bitmap.Dispose();
                     }
                     else
                     {
-                        ReplacePreviewImage(bitmap);
-                        UpdateDetectedFaces(detectedFaceCount);
+                        ApplyProcessedFrame(processed);
                     }
 
                     completion.TrySetResult();
                 }
                 catch (Exception exception)
                 {
-                    bitmap.Dispose();
+                    processed.Bitmap.Dispose();
                     completion.TrySetException(exception);
                 }
                 finally
@@ -360,7 +394,7 @@ public partial class MainForm : Form
         catch (InvalidOperationException exception)
         {
             registration.Dispose();
-            bitmap.Dispose();
+            processed.Bitmap.Dispose();
             completion.TrySetException(exception);
         }
 
@@ -494,16 +528,23 @@ public partial class MainForm : Form
             {
                 try
                 {
-                    await faceDetectionService.DisposeAsync();
+                    await recognitionService.DisposeAsync();
                 }
                 finally
                 {
-                    formLifetimeCancellation.Dispose();
-                    ReplacePreviewImage(null);
-                    shutdownComplete = true;
-                    if (!IsDisposed && IsHandleCreated)
+                    try
                     {
-                        BeginInvoke(Close);
+                        await faceDetectionService.DisposeAsync();
+                    }
+                    finally
+                    {
+                        formLifetimeCancellation.Dispose();
+                        ReplacePreviewImage(null);
+                        shutdownComplete = true;
+                        if (!IsDisposed && IsHandleCreated)
+                        {
+                            BeginInvoke(Close);
+                        }
                     }
                 }
             }
@@ -543,6 +584,8 @@ public partial class MainForm : Form
         {
             SetFeedback(state.Message ?? "Beklenmeyen bir uygulama hatası oluştu.", FeedbackTone.Error);
         }
+
+        UpdateDatasetControls();
     }
 
     private void ShowSection(ApplicationSection section)
@@ -593,16 +636,8 @@ public partial class MainForm : Form
         detectedFacesCard.UpdateValue("0");
         predictedLabelCard.UpdateValue("—");
         distanceCard.UpdateValue("—");
-        modelStatusCard.UpdateValue("Kullanılamıyor");
+        modelStatusCard.UpdateValue(modelAvailable ? "Kullanılabilir" : "Kullanılamıyor");
         previewPlaceholderLabel.Visible = previewPictureBox.Image is null;
-    }
-
-    private void UpdateDetectedFaces(int count)
-    {
-        detectedFacesCard.UpdateValue(count.ToString(System.Globalization.CultureInfo.CurrentCulture));
-        predictedLabelCard.UpdateValue("—");
-        distanceCard.UpdateValue("—");
-        modelStatusCard.UpdateValue("Kullanılamıyor");
     }
 
     private void ReplacePreviewImage(Image? nextImage)
@@ -650,6 +685,25 @@ public partial class MainForm : Form
         "models",
         CascadeFileName);
 
+    private static AppComposition CreateComposition()
+    {
+        var cameraService = new CameraService();
+        var imageService = new ImageService();
+        var faceDetectionService = new FaceDetectionService(GetCascadePath());
+        var datasetStore = new DatasetStore(Path.Combine(Directory.GetCurrentDirectory(), "local-data"));
+        var enrollmentService = new EnrollmentService(faceDetectionService);
+        var trainingService = new LbphTrainingService(datasetStore);
+        var recognitionService = new LbphRecognitionService(datasetStore);
+        return new AppComposition(
+            cameraService,
+            imageService,
+            faceDetectionService,
+            datasetStore,
+            enrollmentService,
+            trainingService,
+            recognitionService);
+    }
+
     private static string GetCameraErrorMessage(CameraException exception) => exception.Kind switch
     {
         CameraFailureKind.OpenFailed =>
@@ -694,4 +748,13 @@ public partial class MainForm : Form
         Success,
         Error,
     }
+
+    private sealed record AppComposition(
+        ICameraService CameraService,
+        ImageService ImageService,
+        IFaceDetectionService FaceDetectionService,
+        DatasetStore DatasetStore,
+        EnrollmentService EnrollmentService,
+        LbphTrainingService TrainingService,
+        LbphRecognitionService RecognitionService);
 }

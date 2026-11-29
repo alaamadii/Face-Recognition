@@ -28,12 +28,12 @@ appsettings.Local.json
 # Voluntary biometric samples and generated local state
 local-data/*
 !local-data/README.md
-dataset/
-datasets/
-samples/
-known_faces/
-captures/
-exports/
+/dataset/
+/datasets/
+/samples/
+/known_faces/
+/captures/
+/exports/
 *.lbph.yml
 *.lbph.yaml
 *.trained-model

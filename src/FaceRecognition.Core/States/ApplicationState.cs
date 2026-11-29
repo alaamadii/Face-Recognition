@@ -38,11 +38,12 @@ public sealed record ApplicationState
 
     private static bool IsAllowed(ApplicationMode current, ApplicationMode next) => (current, next) switch
     {
-        (ApplicationMode.Idle, ApplicationMode.CameraStarting or ApplicationMode.ImageLoading or ApplicationMode.Faulted) => true,
+        (ApplicationMode.Idle, ApplicationMode.CameraStarting or ApplicationMode.ImageLoading or ApplicationMode.Training or ApplicationMode.Faulted) => true,
         (ApplicationMode.CameraStarting, ApplicationMode.CameraActive or ApplicationMode.Idle or ApplicationMode.Faulted) => true,
         (ApplicationMode.CameraActive, ApplicationMode.Idle or ApplicationMode.Faulted) => true,
         (ApplicationMode.ImageLoading, ApplicationMode.Idle or ApplicationMode.ImageLoaded or ApplicationMode.Faulted) => true,
-        (ApplicationMode.ImageLoaded, ApplicationMode.Idle or ApplicationMode.ImageLoading or ApplicationMode.CameraStarting or ApplicationMode.Faulted) => true,
+        (ApplicationMode.ImageLoaded, ApplicationMode.Idle or ApplicationMode.ImageLoading or ApplicationMode.CameraStarting or ApplicationMode.Training or ApplicationMode.Faulted) => true,
+        (ApplicationMode.Training, ApplicationMode.Idle or ApplicationMode.Faulted) => true,
         (ApplicationMode.Faulted, ApplicationMode.Idle) => true,
         _ => false,
     };
