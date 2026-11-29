@@ -297,9 +297,9 @@ partial class MainForm
             tabIndex: 6,
             width: 168);
 
-        interfaceToolTip.SetToolTip(startCameraButton, "Kamera desteği PR #02 kapsamında eklenecek.");
+        interfaceToolTip.SetToolTip(startCameraButton, "Varsayılan kamerayı açar ve canlı önizlemeyi başlatır.");
         interfaceToolTip.SetToolTip(stopCameraButton, "Etkin kamera oturumunu durdurur.");
-        interfaceToolTip.SetToolTip(selectImageButton, "Yerel görüntü seçimi PR #02 kapsamında eklenecek.");
+        interfaceToolTip.SetToolTip(selectImageButton, "JPEG, PNG veya BMP biçiminde yerel bir görüntü seçer.");
         interfaceToolTip.SetToolTip(clearPreviewButton, "Görüntüyü ve geçici sonuçları temizler.");
 
         actions.Controls.Add(startCameraButton);

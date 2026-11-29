@@ -26,6 +26,11 @@ public sealed record ApplicationCapabilities(
                 CanStopCamera: true,
                 CanSelectImage: false,
                 CanClearPreview: false),
+            ApplicationMode.ImageLoading => new(
+                CanStartCamera: false,
+                CanStopCamera: false,
+                CanSelectImage: false,
+                CanClearPreview: false),
             ApplicationMode.ImageLoaded => new(
                 CanStartCamera: true,
                 CanStopCamera: false,
