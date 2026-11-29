@@ -37,7 +37,9 @@ public sealed class ApplicationCapabilitiesTests
     [Fact]
     public void ImageLoaded_AllowsReplacementAndClear()
     {
-        ApplicationState state = ApplicationState.Idle.TransitionTo(ApplicationMode.ImageLoaded);
+        ApplicationState state = ApplicationState.Idle
+            .TransitionTo(ApplicationMode.ImageLoading)
+            .TransitionTo(ApplicationMode.ImageLoaded);
 
         ApplicationCapabilities capabilities = ApplicationCapabilities.From(state);
 
@@ -45,6 +47,19 @@ public sealed class ApplicationCapabilitiesTests
         Assert.False(capabilities.CanStopCamera);
         Assert.True(capabilities.CanSelectImage);
         Assert.True(capabilities.CanClearPreview);
+    }
+
+    [Fact]
+    public void ImageLoading_DisablesAllSourceCommands()
+    {
+        ApplicationState state = ApplicationState.Idle.TransitionTo(ApplicationMode.ImageLoading);
+
+        ApplicationCapabilities capabilities = ApplicationCapabilities.From(state);
+
+        Assert.False(capabilities.CanStartCamera);
+        Assert.False(capabilities.CanStopCamera);
+        Assert.False(capabilities.CanSelectImage);
+        Assert.False(capabilities.CanClearPreview);
     }
 
     [Fact]
