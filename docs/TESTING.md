@@ -175,7 +175,7 @@ Validated locally on 2026-11-29 using Windows 10.0.22631 x64 and .NET SDK
 | Physical camera/real face | **Not run**; no authorization or consented sample supplied |
 | Positive real-face detection | **Not run** |
 | Real multi-face visual acceptance | **Not run** |
-| GitHub Actions | Pending until PR #03 is opened |
+| GitHub Actions | Passed on Windows x64: run 46237558425, including exact cascade checksum |
 
 Automated rectangle tests prove that all classifier outputs are preserved after
 safe clamping and rendered; they do not establish real-world detection quality,

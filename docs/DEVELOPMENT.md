@@ -247,11 +247,12 @@ PR #3 passed final-head CI and was merged into `main` on 2026-11-29 as commit
 - **Objective:** add reviewed offline Haar-cascade face detection, safe region
   results, green rectangle overlays, and real region counts for camera and
   selected-image sources without implementing identity recognition.
-- **Pull request:** Pending until validated commits are pushed.
+- **Pull request:** [#4](https://github.com/alaamadii/Face-Recognition/pull/4)
 - **Commits:**
   - `e3ea0899e5c0906e1c661d02eb19f5d52e46b360` — pinned official cascade and provenance
   - `ffe5d0d9f32260674ebe5f944d3e8c3ded630948` — Core, Infrastructure, and App detection pipeline
   - `1681108b5808deee21c7d94aa726a9184683627c` — deterministic detection and overlay tests
+  - `d17c60bc008765f7e3c9c04266ea8816fc16ffa8` — requirements, architecture, usage, and validation evidence
 
 ### Cascade provenance
 
@@ -315,7 +316,7 @@ detection-quality evidence.
 | Visible Release launch | Passed; cascade present, idle controls accessible, responsive, clean close |
 | Positive real-face detection | Not run; no authorized consented sample |
 | Real multi-face visual acceptance | Not run; no authorized consented sample |
-| GitHub Actions | Pending until PR #03 is opened |
+| GitHub Actions | Passed: [run 46237558425](https://github.com/alaamadii/Face-Recognition/actions/runs/46237558425), Windows x64 fresh checkout completed successfully |
 
 ### Scope deliberately deferred
 
