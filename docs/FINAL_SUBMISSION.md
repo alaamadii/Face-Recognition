@@ -64,6 +64,12 @@ clamping/overlays, generated-ID containment, normalization, training,
 Known/Unknown decisions, invalid models, deletion/reset, concurrency,
 cancellation, stale-result prevention, and disposal.
 
+Final working-tree and clean-checkout validation passed 45 Core tests and 49
+integration tests (94 total), with zero failures/skips and a Release build with
+zero warnings/errors. The official Haar checksum and Windows x64 OpenCV/LBPH
+native compatibility checks are included in the integration suite. This is
+implementation evidence, not accuracy evidence.
+
 The 2026-11-30 visible Release check verified launch, Recognition/Dataset/
 Settings navigation, eight keyboard-focusable controls, responsive resizing at
 the configured minimum and a 1400 × 900 window, truthful empty state, clean

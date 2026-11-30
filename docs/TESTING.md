@@ -270,6 +270,12 @@ No result is inferred from a prior phase.
 | Working-tree integration tests | Passed: 49, failed: 0, skipped: 0 |
 | Official Haar checksum/native LBPH | Included in the passing integration suite |
 | Working-tree git diff check | Passed |
+| Clean-checkout restore | Passed after NuGet network access was permitted |
+| Clean-checkout format verification | Passed; exit code 0 |
+| Clean-checkout Release build | Passed; 0 warnings, 0 errors |
+| Clean-checkout Core tests | Passed: 45, failed: 0, skipped: 0 |
+| Clean-checkout integration tests | Passed: 49, failed: 0, skipped: 0 |
+| Clean-checkout Git status/diff | Clean |
 | Real Release launch | Passed |
 | Navigation | Recognition, Dataset, and Settings passed through Windows accessibility APIs |
 | Keyboard accessibility | Eight enabled keyboard-focusable controls discovered in the idle Recognition view |

@@ -87,7 +87,7 @@ means supported by repository evidence.
 
 ## Final hand-in
 
-- [ ] Clean temporary checkout builds using documented instructions
+- [x] Clean temporary checkout restore/format/Release build/tests passed
 - [x] Application runs on the submission machine in a non-biometric check
 - [x] Requirement traceability matches actual evidence
 - [x] Known limitations are documented for explanation

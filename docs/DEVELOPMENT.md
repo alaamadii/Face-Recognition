@@ -543,3 +543,19 @@ Unknown-person rejection, camera recognition, and threshold evaluation were
 not run. Screenshots prove presentation only. Generated patterns prove wiring,
 not recognition accuracy. Student number and owner license decision remain
 unresolved.
+
+### Final local commands and actual results
+
+| Check | Result |
+|---|---|
+| Working-tree restore/format/Release build | Passed; build 0 warnings, 0 errors |
+| Working-tree automated tests | Passed; Core 45/45 and integration 49/49 |
+| Clean temporary checkout restore/format/Release build | Passed; build 0 warnings, 0 errors |
+| Clean temporary checkout automated tests | Passed; Core 45/45 and integration 49/49 |
+| Clean checkout Git status/diff | Clean |
+| Temporary checkout cleanup | Removed after validation |
+
+The first clean-checkout restore attempt could not query NuGet vulnerability
+metadata because the sandbox denied network access. The same pinned restore was
+rerun with permitted NuGet access and passed; no dependency or warning policy
+was changed.
