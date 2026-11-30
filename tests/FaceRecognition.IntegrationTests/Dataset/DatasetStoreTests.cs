@@ -122,8 +122,54 @@ public sealed class DatasetStoreTests : IDisposable
         Assert.Equal(DatasetFailureKind.DuplicateLabel, error.Kind);
     }
 
+    [Fact]
+    public async Task DeleteLabel_RetryRemovesOrphanedGeneratedDirectory()
+    {
+        string generatedLabelId = Guid.NewGuid().ToString("N");
+        string orphanedDirectory = store.ResolveInsideRoot("samples", generatedLabelId);
+        Directory.CreateDirectory(orphanedDirectory);
+        await File.WriteAllTextAsync(Path.Combine(orphanedDirectory, "orphan.tmp"), "temporary");
+
+        await store.DeleteLabelAsync(generatedLabelId);
+
+        Assert.False(Directory.Exists(orphanedDirectory));
+    }
+
+    [Fact]
+    public async Task DisposeAsync_IsIdempotentAndRejectsLaterOperations()
+    {
+        await store.DisposeAsync();
+        await store.DisposeAsync();
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => store.GetSnapshotAsync());
+    }
+
+    [Fact]
+    public async Task TrainingSnapshot_SerializesConcurrentDatasetMutation()
+    {
+        var enteredTraining = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseTraining = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<int> training = store.ExecuteWithTrainingDatasetAsync(
+            async (_, _) =>
+            {
+                enteredTraining.SetResult();
+                await releaseTraining.Task;
+                return 1;
+            },
+            CancellationToken.None);
+        await enteredTraining.Task;
+
+        Task<DatasetLabelSummary> mutation = store.CreateLabelAsync(DisplayLabel.Create("After training"));
+        Assert.False(mutation.IsCompleted);
+
+        releaseTraining.SetResult();
+        Assert.Equal(1, await training);
+        Assert.Equal("After training", (await mutation).DisplayLabel.Value);
+    }
+
     public void Dispose()
     {
+        store.DisposeAsync().AsTask().GetAwaiter().GetResult();
         if (Directory.Exists(temporaryDirectory))
         {
             Directory.Delete(temporaryDirectory, recursive: true);

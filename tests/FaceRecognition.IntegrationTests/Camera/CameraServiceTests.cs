@@ -56,6 +56,17 @@ public sealed class CameraServiceTests
     }
 
     [Fact]
+    public async Task NegativeCameraIndex_IsReportedWithoutCreatingCapture()
+    {
+        await using var service = new CameraService(new FakeCameraCaptureFactory());
+
+        CameraException error = await Assert.ThrowsAsync<CameraException>(() => service.StartAsync(cameraIndex: -1));
+
+        Assert.Equal(CameraFailureKind.InvalidIndex, error.Kind);
+        Assert.False(service.IsRunning);
+    }
+
+    [Fact]
     public async Task FrameReadFailure_RaisesFaultAndReleasesCapture()
     {
         var capture = FakeCameraCapture.WithReadFailure();
@@ -83,6 +94,21 @@ public sealed class CameraServiceTests
         await service.StopAsync();
     }
 
+    [Fact]
+    public async Task DisposeAsync_IsIdempotentAndRejectsLaterStart()
+    {
+        var capture = FakeCameraCapture.WithFrames();
+        var service = new CameraService(new FakeCameraCaptureFactory(capture));
+        await service.StartAsync(cameraIndex: 0);
+
+        await service.DisposeAsync();
+        await service.DisposeAsync();
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => service.StartAsync(cameraIndex: 0));
+        Assert.Equal(1, capture.DisposeCount);
+        Assert.False(service.IsRunning);
+    }
+
     private sealed class FakeCameraCaptureFactory(params ICameraCapture[] captures) : ICameraCaptureFactory
     {
         private readonly Queue<ICameraCapture> captures = new(captures);
@@ -93,6 +119,8 @@ public sealed class CameraServiceTests
     private sealed class FakeCameraCapture(bool opens, bool readsFrames) : ICameraCapture
     {
         public bool Disposed { get; private set; }
+
+        public int DisposeCount { get; private set; }
 
         public bool IsOpened { get; private set; }
 
@@ -122,6 +150,7 @@ public sealed class CameraServiceTests
 
         public void Dispose()
         {
+            DisposeCount++;
             Disposed = true;
             IsOpened = false;
         }

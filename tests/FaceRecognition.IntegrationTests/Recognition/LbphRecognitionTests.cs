@@ -105,6 +105,33 @@ public sealed class LbphRecognitionTests : IDisposable
         Assert.False((await store.GetSnapshotAsync()).HasTrainedModel);
     }
 
+    [Fact]
+    public async Task CachedRecognizer_RejectsModelInvalidatedByDatasetMutation()
+    {
+        (DatasetLabelSummary first, _) = await CreateTrainingDatasetAsync();
+        await new LbphTrainingService(store).TrainAsync();
+        await using var recognition = new LbphRecognitionService(store);
+        _ = await recognition.RecognizeAsync(CreateDetection(pattern: 0));
+
+        await store.AddSampleAsync(first.InternalId, NormalizePattern(pattern: 0));
+        RecognitionException error = await Assert.ThrowsAsync<RecognitionException>(
+            () => recognition.RecognizeAsync(CreateDetection(pattern: 0)));
+
+        Assert.Equal(RecognitionFailureKind.ModelUnavailable, error.Kind);
+    }
+
+    [Fact]
+    public async Task RecognitionDisposal_IsIdempotentAndRejectsLaterWork()
+    {
+        var recognition = new LbphRecognitionService(store);
+
+        await recognition.DisposeAsync();
+        await recognition.DisposeAsync();
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(
+            () => recognition.RecognizeAsync(CreateDetection(pattern: 0)));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(temporaryDirectory))

@@ -79,4 +79,18 @@ public sealed class ApplicationStateTests
         Assert.Equal(ApplicationMode.Training, training.Mode);
         Assert.Equal(ApplicationMode.Idle, idle.Mode);
     }
+
+    [Fact]
+    public void CancelledBusyOperations_ReturnToIdleCapabilities()
+    {
+        ApplicationState cancelledImageLoad = ApplicationState.Idle
+            .TransitionTo(ApplicationMode.ImageLoading)
+            .TransitionTo(ApplicationMode.Idle);
+        ApplicationState cancelledTraining = ApplicationState.Idle
+            .TransitionTo(ApplicationMode.Training)
+            .TransitionTo(ApplicationMode.Idle);
+
+        Assert.Equal(ApplicationCapabilities.From(ApplicationState.Idle), ApplicationCapabilities.From(cancelledImageLoad));
+        Assert.Equal(ApplicationCapabilities.From(ApplicationState.Idle), ApplicationCapabilities.From(cancelledTraining));
+    }
 }
