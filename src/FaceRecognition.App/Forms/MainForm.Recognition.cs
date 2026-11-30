@@ -34,6 +34,7 @@ public partial class MainForm
         }
         catch (RecognitionException exception)
         {
+            RecordDiagnostic(exception);
             modelAvailable = false;
             Bitmap detectionBitmap = await Task.Run(
                 () => FaceOverlayRenderer.CreateBitmap(detection),

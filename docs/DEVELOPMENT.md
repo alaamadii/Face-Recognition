@@ -406,3 +406,89 @@ cleanly, and left the ignored local-data directory empty.
 Real-person threshold evaluation, physical-camera recognition, repeated hardware
 acceptance, final error/quality review, authentic consent-safe screenshots, and
 submission packaging remain PR #05–#06 work.
+
+### Completion
+
+PR #5 passed final-head CI and was merged into `main` on 2026-11-29 as commit
+`c1679218680d1b33ffe81f7b282d15ed57007327` after user review.
+
+## PR #05 — Harden lifecycle, errors, and quality
+
+- **Date:** 2026-11-30 (Asia/Riyadh)
+- **Branch:** `fix/quality-and-errors`
+- **Objective:** harden cancellation, duplicate/stale work, shutdown ordering,
+  native disposal, dataset consistency, model replacement, and actionable error
+  recovery without adding product scope.
+- **Pull request:** [#6](https://github.com/alaamadii/Face-Recognition/pull/6)
+- **Commits:**
+  - `c161ac4600f3ba65856bc726f9e44212945324b2` — lifecycle coordination, storage/model safety, and truthful error recovery
+  - `0a5e3e1eb3ea89d8516e770248d8485787649119` — cancellation, duplicate/stale work, serialization, and disposal tests
+  - `7517041d7f44ed237076a3dfa9f012a7d831ff75` — requirements, architecture, privacy, usage, and local validation evidence
+
+### Implemented changes
+
+- Added App-owned named operation leases. Duplicate logical operations are
+  rejected, form close stops accepting new leases, and shutdown awaits every
+  active UI operation before disposing its services.
+- Added monotonic source and dataset tickets so delayed image, camera, or
+  dataset results are discarded instead of replacing newer UI state.
+- Kept the live pipeline bounded and changed queued UI dispatch completion so
+  pipeline shutdown awaits the callback that either transfers or disposes its
+  bitmap.
+- Made camera/capture/classifier/dataset cleanup idempotent, cleared camera event
+  subscribers during disposal, and disposed the dataset serialization gate at
+  form shutdown.
+- Added a typed invalid-camera-index failure and expanded Turkish dataset/model
+  recovery messages while retaining full exception chains in debugger output.
+- Serialized LBPH training with dataset mutations and rejected concurrent
+  training. Model directory replacement now keeps a rollback backup.
+- Reordered label deletion so model invalidation and metadata publication cannot
+  leave metadata referencing already-deleted crops; retry can remove an orphaned
+  generated directory.
+- Made a cached recognizer notice when a dataset mutation removes its on-disk
+  model, report it unavailable, and preserve face detection fallback.
+- Corrected Dataset/Settings subtitles that still described implemented PR #04
+  behavior as planned.
+
+### Problems and solutions
+
+The first shutdown review found that canceling the completion task for an
+already-posted UI callback could let the processing worker finish while that
+callback still owned a bitmap. The independent cancellation registration was
+removed; a successfully posted callback now completes the worker only after it
+has transferred or disposed the bitmap.
+
+A second race existed when Stop was clicked while camera opening was still in
+progress: an open failure could overwrite the user's newer stop request with a
+Faulted state. Source tickets now make that older result stale, while both
+camera operations remain serialized and cleanup stays idempotent.
+
+No camera, real face, volunteer label, sample, or trained model was used. The
+visible Release check navigated through accessibility APIs, confirmed the three
+navigation buttons and all Dataset actions, observed a responsive window,
+closed cleanly, and left `local-data` with zero generated entries.
+
+### Commands and actual results
+
+| Command/check | Result |
+|---|---|
+| Release build | Passed; 0 warnings, 0 errors |
+| Core tests | Passed; 45/45 |
+| Integration tests | Passed; 49/49 |
+| Restore/format/build/tests/diff | Passed; restore current, format/diff clean, build 0/0, tests 45 + 49 |
+| Core boundary scan | Passed; no OpenCV, WinForms, drawing, filesystem, JSON, or native dependency |
+| Private-data ignore probes | Passed; dataset, sample, and model paths ignored |
+| Visible non-camera UI check | Passed; responsive, controls discoverable, clean close, zero generated private entries |
+| Successful physical-camera preview/repeated hardware stop | Not run |
+| Positive real-face detection/training | Not run; no authorized consented sample |
+| Two-person recognition | Not run |
+| Unknown-person rejection | Not run |
+| Camera recognition | Not run |
+| GitHub Actions | Passed: [run 46368328068](https://github.com/alaamadii/Face-Recognition/actions/runs/46368328068), Windows x64 implementation/documentation head completed successfully |
+
+### Scope deliberately deferred
+
+Physical-camera repetition, consented real-person/two-person/Unknown evaluation,
+the provisional threshold study, authentic consent-safe screenshots, student
+number/license completion, and final submission packaging remain PR #06 or a
+separately authorized manual acceptance session.

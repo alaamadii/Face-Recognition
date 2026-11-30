@@ -60,12 +60,18 @@ invalidates the model. Confirmed label deletion removes its crops and model;
 confirmed Reset removes samples, metadata, model, and temporary state below the
 validated local-data root.
 
+PR #05 prevents delayed camera/image/dataset results from replacing newer UI
+state and awaits active operations before service disposal. Training and dataset
+mutations share one serialization boundary. Label deletion invalidates the
+model before publishing metadata changes, preserves a consistent retry state on
+failure, and removes orphaned generated directories on retry.
+
 ## Local storage and deletion
 
-Future local data will be placed below `local-data/`, never `assets/`. The
-folder is Git-ignored. Planned metadata will avoid unnecessary personal fields.
-Delete must remove selected samples and invalidate/retrain or remove the model;
-Reset must remove the entire local dataset and model after confirmation.
+Runtime local data is placed below `local-data/`, never `assets/`. The folder is
+Git-ignored. Versioned metadata contains only generated IDs, display labels, and
+sample IDs. Delete removes selected samples and the stale model; Reset removes
+the entire configured dataset/model root after confirmation.
 
 The project does not promise secure erasure from SSD media or backups. Users
 must manage OS backups and device access appropriately.

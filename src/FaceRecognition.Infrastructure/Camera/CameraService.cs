@@ -9,9 +9,10 @@ public sealed class CameraService : ICameraService
     private readonly ICameraCaptureFactory captureFactory;
     private readonly SemaphoreSlim lifecycleGate = new(1, 1);
     private readonly object stateLock = new();
+    private readonly TaskCompletionSource disposalCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private CancellationTokenSource? sessionCancellation;
     private Task? captureTask;
-    private bool disposed;
+    private int disposalState;
 
     public CameraService()
         : this(new OpenCvCameraCaptureFactory())
@@ -40,12 +41,17 @@ public sealed class CameraService : ICameraService
 
     public async Task StartAsync(int cameraIndex, CancellationToken cancellationToken = default)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(cameraIndex);
+        if (cameraIndex < 0)
+        {
+            throw new CameraException(CameraFailureKind.InvalidIndex, "Camera indexes cannot be negative.");
+        }
+
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref disposalState) != 0, this);
         await lifecycleGate.WaitAsync(cancellationToken).ConfigureAwait(false);
 
         try
         {
-            ObjectDisposedException.ThrowIf(disposed, this);
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref disposalState) != 0, this);
 
             lock (stateLock)
             {
@@ -96,6 +102,11 @@ public sealed class CameraService : ICameraService
 
     public async Task StopAsync(CancellationToken cancellationToken = default)
     {
+        if (Volatile.Read(ref disposalState) == 2)
+        {
+            return;
+        }
+
         await lifecycleGate.WaitAsync(cancellationToken).ConfigureAwait(false);
 
         try
@@ -136,14 +147,26 @@ public sealed class CameraService : ICameraService
 
     public async ValueTask DisposeAsync()
     {
-        if (disposed)
+        if (Interlocked.CompareExchange(ref disposalState, 1, 0) != 0)
         {
+            await disposalCompletion.Task.ConfigureAwait(false);
             return;
         }
 
-        await StopAsync().ConfigureAwait(false);
-        disposed = true;
-        lifecycleGate.Dispose();
+        try
+        {
+            await StopAsync().ConfigureAwait(false);
+            FrameReady = null;
+            Faulted = null;
+            lifecycleGate.Dispose();
+            Volatile.Write(ref disposalState, 2);
+            disposalCompletion.TrySetResult();
+        }
+        catch (Exception exception)
+        {
+            disposalCompletion.TrySetException(exception);
+            throw;
+        }
     }
 
     private async Task CaptureLoopAsync(ICameraCapture capture, CancellationToken cancellationToken)

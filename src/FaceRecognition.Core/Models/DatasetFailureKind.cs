@@ -6,5 +6,6 @@ public enum DatasetFailureKind
     LabelNotFound,
     MetadataCorrupt,
     InsufficientData,
+    OperationInProgress,
     StorageFailure,
 }

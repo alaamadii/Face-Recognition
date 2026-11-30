@@ -89,13 +89,18 @@ flowchart LR
     Model --> Delete
 ```
 
+PR #05 serializes training with dataset mutations, replaces the model through a
+temporary directory plus rollback backup, and makes a cached recognizer verify
+that both model files still exist. If a mutation invalidates them, recognition
+reports model unavailable and the application continues rendering detection.
+
 At least two voluntary labels are required for the professor demonstration.
 Samples should vary modestly in expression and lighting while remaining clear.
 Only the student's own samples or informed volunteers may be used.
 
 ## Evaluation plan
 
-Evaluation will be recorded in PR #04/#05 and will separate training samples
+Evaluation will be recorded in PR #06 or a separately authorized manual session and will separate training samples
 from evaluation samples. It will cover:
 
 - known-label predictions under ordinary lighting;

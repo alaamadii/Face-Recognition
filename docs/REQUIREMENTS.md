@@ -6,9 +6,10 @@ Face Recognition Studio is a local Windows desktop demonstration for YMH219.
 It will display camera or image input, detect and mark faces, and predict labels
 from a small voluntary local dataset. It is not a production biometric system.
 
-PR #04 adds voluntary local dataset management, deletion, LBPH training, and
-experimental recognition. Status values below distinguish implementation, automated
-evidence, manual evidence, planned work, and hardware-dependent checks.
+PR #05 hardens the implemented local pipeline with duplicate-operation guards,
+stale-result rejection, cancellation-aware shutdown, retry-safe deletion, and
+deterministic disposal. Status values below distinguish implementation,
+automated evidence, manual evidence, planned work, and hardware-dependent checks.
 
 ## 2. Actors and scenarios
 
@@ -34,22 +35,22 @@ in the foreground.
 | FR-003 | Recognize at least two voluntary labels. | A locally trained model accepts two valid classes and produces experimental predictions. | Implemented and synthetic-test verified PR #04; real two-person acceptance not run |
 | FR-004 | Display predicted label and score where available. | Each prediction shows a label and LBPH distance clearly identified as distance. | Implemented PR #04; per-face overlays plus single/multiple summaries |
 | FR-005 | Provide Camera Start. | User action opens an available camera once and shows active state. | Implemented and service-tested PR #02; successful physical open pending |
-| FR-006 | Provide Camera Stop. | Stop ends capture and releases native resources without closing the app. | Implemented and service-tested PR #02; hardware repetition pending |
+| FR-006 | Provide Camera Stop. | Stop ends capture and releases native resources without closing the app. | Implemented and lifecycle/disposal-tested through PR #05; hardware repetition pending |
 | FR-007 | Provide Select Image. | Supported image selection stops conflicting capture and displays the image. | Implemented and integration-tested PR #02; interactive display acceptance pending |
-| FR-008 | Show understandable camera/model errors. | Missing/busy camera and missing/invalid model produce actionable feedback without a crash. | Camera/image/cascade/LBPH model errors implemented and tested |
+| FR-008 | Show understandable camera/model errors. | Missing/busy camera and missing/invalid model produce actionable feedback without a crash. | Typed camera/image/cascade/dataset/LBPH failures and Turkish recovery messages implemented and tested through PR #05 |
 | FR-009 | Use a C# OpenCV library. | Full OpenCvSharp Windows runtime loads in an automated smoke test. | Implemented; camera, decoding, cascade, and LBPH binding tests use OpenCvSharp |
 | FR-010 | Use Windows Forms and PictureBox. | Application is WinForms; the recognition screen uses PictureBox. | Implemented and manually verified PR #01 |
 | FR-011 | Clear the preview. | Clear returns to a safe idle display and disposes the prior image. | Implemented PR #02; camera-fault recovery manually verified |
 | FR-012 | Manage voluntary samples explicitly. | Add/delete actions require user choice; no background collection occurs. | Implemented PR #04 with consent confirmation and normalized crops only |
-| FR-013 | Delete local biometric state. | User can remove samples, metadata, and trained model with confirmation. | Implemented and temporary-directory tested PR #04 |
-| FR-014 | Prevent conflicting operations. | Camera/image/training commands are enabled only in valid states. | Camera/image state mapping implemented, tested, and wired to UI |
+| FR-013 | Delete local biometric state. | User can remove samples, metadata, and trained model with confirmation. | Implemented; retry-safe label deletion and full reset tested through PR #05 |
+| FR-014 | Prevent conflicting operations. | Camera/image/training commands are enabled only in valid states. | State mapping, duplicate-operation rejection, serialized training/mutation, and stale-result rejection tested through PR #05 |
 
 ## 4. Non-functional requirements
 
 | ID | Requirement | Verification |
 |---|---|---|
-| NFR-001 | UI remains responsive during capture/training. | Manual responsiveness checks and cancellation tests. |
-| NFR-002 | Native resources are disposed deterministically. | Integration tests plus repeated start/stop manual test. |
+| NFR-001 | UI remains responsive during capture/training. | Bounded pipeline, cancellation/stale-work tests, and visible non-camera responsiveness check; physical-camera check pending. |
+| NFR-002 | Native resources are disposed deterministically. | Integration tests cover active shutdown and idempotent disposal; repeated physical-camera check pending. |
 | NFR-003 | Application targets Windows x64 and .NET 10. | Project inspection and Release build. |
 | NFR-004 | Core remains independent of UI/OpenCV. | Project-reference inspection and automated build. |
 | NFR-005 | CI does not require camera or private data. | Windows GitHub Actions run. |
@@ -73,7 +74,7 @@ in the foreground.
 
 - Windows 10/11 x64 and .NET 10.
 - Windows Forms with PictureBox.
-- OpenCvSharp full Windows runtime; Haar cascade implemented and LBPH planned.
+- OpenCvSharp full Windows runtime with implemented Haar detection and LBPH recognition.
 - Local files only; no database or cloud dependency.
 - No physical-camera dependency in ordinary automated tests.
 - Private or third-party face datasets may not enter the repository.
@@ -85,11 +86,11 @@ in the foreground.
 | FR-001, FR-005–007, FR-011 | MainForm, CameraService, ImageService | PR #02 Core/integration tests; manual unavailable-camera recovery; live hardware/image display pending |
 | FR-002 | FaceDetectionService and overlay renderer | PR #03 region/clamping, real-cascade no-face, checksum, and overlay tests; real-face visual checks pending |
 | FR-003, FR-004 | DatasetStore, LbphTrainingService, LbphRecognitionService | PR #04 generated-pattern tests; consented manual acceptance not run |
-| FR-008 | Service result/error mapping and UI feedback | PRs #02–#05 negative tests |
+| FR-008 | Service result/error mapping, retained diagnostic exceptions, and Turkish UI feedback | PRs #02–#05 negative tests |
 | FR-009 | Infrastructure package and native smoke test | `OpenCvRuntimeCompatibilityTests` |
 | FR-010 | WinForms App and recognition PictureBox | Release build and PR #01 manual UI inspection |
-| FR-012, FR-013 | Consent-gated Dataset view and ignored local storage | PR #04 storage/invalidation/deletion/reset tests |
-| FR-014 | `ApplicationState`, `ApplicationCapabilities`, command availability | Core tests and PR #01 accessibility/manual review |
+| FR-012, FR-013 | Consent-gated Dataset view and ignored local storage | PR #04 storage tests plus PR #05 retry-safe deletion/reset/disposal tests |
+| FR-014 | `ApplicationState`, `ApplicationCapabilities`, operation registry, latest-result tickets | Core and integration lifecycle tests plus visible UI review |
 | SEC-001–007 | UI behavior, ignored local-data, deletion workflow, documentation | Privacy review and manual acceptance checklist |
 
 ## 8. PR #00 acceptance
@@ -168,3 +169,24 @@ in the foreground.
   deletion, reset, cancellation, and corrupt/missing model failures.
 - Real-face training, two-person recognition, Unknown-person rejection, and
   camera recognition are not run because no consented samples were authorized.
+
+## 13. PR #05 acceptance
+
+- Form close stops new work, cancels the form lifetime, awaits registered UI
+  operations and the bounded camera pipeline, detaches handlers, then disposes
+  camera, recognizer, classifier, dataset gate, cancellation source, and bitmap.
+- Duplicate source/dataset/training operations are rejected and monotonic
+  tickets prevent stale image, camera, or dataset results replacing newer UI
+  state.
+- Training holds the dataset mutation boundary until its model commit completes;
+  model directory replacement restores the previous model if replacement fails.
+- Label deletion invalidates the model before publishing new metadata, keeps old
+  metadata/samples consistent on save failure, and can remove a retry orphan.
+- Cached recognition detects an on-disk model invalidated by a dataset mutation
+  and falls back to face detection instead of using stale label mappings.
+- Automated tests cover repeated lifecycle calls, active shutdown, duplicate
+  rejection, stale tickets, cancellation recovery, serialized mutation,
+  idempotent disposal, corrupt/missing model paths, deletion, and reset.
+- A visible non-camera check confirms responsive navigation, Dataset controls,
+  clean close, and zero private local-data entries. Physical-camera and
+  consented real-person acceptance remain not run.

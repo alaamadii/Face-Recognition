@@ -221,3 +221,37 @@ Validated locally on 2026-11-29 using Windows 10.0.22631 x64 and .NET SDK
 Generated patterns prove storage and algorithm wiring only. They do not establish
 recognition accuracy, demographic behavior, real-person separation, threshold
 quality, or production identity performance.
+
+## PR #05 actual results
+
+Validated locally on 2026-11-30 using Windows 10.0.22631 x64 and .NET SDK
+10.0.402. Automated tests use fake captures, generated pixel patterns, and
+isolated temporary directories only.
+
+| Check | Result |
+|---|---|
+| Restore | Passed; all projects up to date |
+| Format verification | Passed; exit code 0 |
+| Release build | Passed with 0 warnings and 0 errors |
+| Core tests | Passed: 45, failed: 0, skipped: 0 |
+| Integration tests | Passed: 49, failed: 0, skipped: 0 |
+| Repeated lifecycle and active shutdown | Passed with fake capture and operation leases |
+| Duplicate/stale work | Duplicate registry/training gates and latest-ticket invalidation passed |
+| Dataset/training concurrency | Concurrent mutation waited for the guarded training snapshot |
+| Disposal | Camera, classifier, recognizer, dataset gate, native captures, and operation leases passed idempotent cleanup tests where directly owned |
+| Model invalidation | A cached recognizer rejected a model removed by dataset mutation |
+| Deletion/reset | Retry orphan cleanup, label deletion, model invalidation, complete reset, and traversal rejection passed |
+| Visible Release UI | Passed: responsive window, Recognition/Dataset/Settings navigation and all Dataset controls discoverable, clean close |
+| Private local-data after UI check | Zero generated entries before and after |
+| Core dependency scan | Passed; no UI, drawing, OpenCV, JSON, filesystem, or native dependency |
+| `git diff --check` | Passed; no whitespace errors |
+| Successful physical-camera preview/repeated stop | **Not run** |
+| Positive real-face detection/training | **Not run**; no authorized consented sample |
+| Two-person recognition | **Not run** |
+| Unknown-person rejection | **Not run** |
+| Camera recognition | **Not run** |
+| GitHub Actions | Passed on Windows x64: [run 46368328068](https://github.com/alaamadii/Face-Recognition/actions/runs/46368328068) |
+
+The visible check did not activate a camera, select a photograph, train a model,
+or create a screenshot. It proves only foreground UI responsiveness, control
+availability, clean close, and absence of generated private state.

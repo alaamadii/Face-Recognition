@@ -2,6 +2,7 @@ using System.Text.Json;
 using FaceRecognition.Core.Models;
 using FaceRecognition.Core.Validation;
 using FaceRecognition.Infrastructure.Dataset;
+using FaceRecognition.Infrastructure.Lifecycle;
 using OpenCvSharp;
 using OpenCvSharp.Face;
 
@@ -17,10 +18,22 @@ public sealed class LbphTrainingService(DatasetStore datasetStore)
 
     private const int ModelSchemaVersion = 1;
     private readonly DatasetStore datasetStore = datasetStore ?? throw new ArgumentNullException(nameof(datasetStore));
+    private readonly ExclusiveOperationGate trainingGate = new();
 
     public async Task<TrainingResult> TrainAsync(CancellationToken cancellationToken = default)
     {
-        TrainingDataset dataset = await datasetStore.LoadTrainingDatasetAsync(cancellationToken).ConfigureAwait(false);
+        using IDisposable operation = trainingGate.Enter(static () => new DatasetException(
+            DatasetFailureKind.OperationInProgress,
+            "LBPH training is already in progress."));
+        return await datasetStore.ExecuteWithTrainingDatasetAsync(
+            TrainLockedAsync,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<TrainingResult> TrainLockedAsync(
+        TrainingDataset dataset,
+        CancellationToken cancellationToken)
+    {
         DatasetLabelSummary[] summaries = dataset.Labels
             .Select(static label => new DatasetLabelSummary(label.InternalId, label.DisplayLabel, label.Samples.Count))
             .ToArray();
@@ -91,12 +104,7 @@ public sealed class LbphTrainingService(DatasetStore datasetStore)
             }));
 
             cancellationToken.ThrowIfCancellationRequested();
-            if (Directory.Exists(datasetStore.ModelPath))
-            {
-                Directory.Delete(datasetStore.ModelPath, recursive: true);
-            }
-
-            Directory.Move(temporaryModelDirectory, datasetStore.ModelPath);
+            ReplaceModelDirectory(temporaryModelDirectory);
             return new TrainingResult(dataset.Labels.Count, images.Count);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -122,6 +130,55 @@ public sealed class LbphTrainingService(DatasetStore datasetStore)
             {
                 Directory.Delete(temporaryModelDirectory, recursive: true);
             }
+        }
+    }
+
+    private void ReplaceModelDirectory(string temporaryModelDirectory)
+    {
+        string backupDirectory = datasetStore.ResolveInsideRoot($".model-backup-{Guid.NewGuid():N}.tmp");
+        bool previousModelMoved = false;
+        bool newModelMoved = false;
+
+        try
+        {
+            if (Directory.Exists(datasetStore.ModelPath))
+            {
+                Directory.Move(datasetStore.ModelPath, backupDirectory);
+                previousModelMoved = true;
+            }
+
+            Directory.Move(temporaryModelDirectory, datasetStore.ModelPath);
+            newModelMoved = true;
+
+            if (previousModelMoved)
+            {
+                Directory.Delete(backupDirectory, recursive: true);
+            }
+        }
+        catch (Exception replacementException) when (
+            replacementException is IOException or UnauthorizedAccessException)
+        {
+            try
+            {
+                if (newModelMoved && Directory.Exists(datasetStore.ModelPath))
+                {
+                    Directory.Delete(datasetStore.ModelPath, recursive: true);
+                }
+
+                if (previousModelMoved && Directory.Exists(backupDirectory) && !Directory.Exists(datasetStore.ModelPath))
+                {
+                    Directory.Move(backupDirectory, datasetStore.ModelPath);
+                }
+            }
+            catch (Exception rollbackException) when (
+                rollbackException is IOException or UnauthorizedAccessException)
+            {
+                throw new IOException(
+                    "The LBPH model replacement failed and the previous model could not be restored.",
+                    new AggregateException(replacementException, rollbackException));
+            }
+
+            throw;
         }
     }
 }

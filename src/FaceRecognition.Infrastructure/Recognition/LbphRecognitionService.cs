@@ -38,9 +38,8 @@ public sealed class LbphRecognitionService(DatasetStore datasetStore) : IAsyncDi
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            recognizer?.Dispose();
-            recognizer = null;
-            metadata = null;
+            ObjectDisposedException.ThrowIf(disposed, this);
+            ClearLoadedModel();
         }
         finally
         {
@@ -59,9 +58,7 @@ public sealed class LbphRecognitionService(DatasetStore datasetStore) : IAsyncDi
         try
         {
             disposed = true;
-            recognizer?.Dispose();
-            recognizer = null;
-            metadata = null;
+            ClearLoadedModel();
         }
         finally
         {
@@ -120,7 +117,12 @@ public sealed class LbphRecognitionService(DatasetStore datasetStore) : IAsyncDi
     {
         if (recognizer is not null && metadata is not null)
         {
-            return;
+            if (File.Exists(datasetStore.ModelFilePath) && File.Exists(datasetStore.ModelMetadataPath))
+            {
+                return;
+            }
+
+            ClearLoadedModel();
         }
 
         if (!File.Exists(datasetStore.ModelFilePath) || !File.Exists(datasetStore.ModelMetadataPath))
@@ -172,7 +174,9 @@ public sealed class LbphRecognitionService(DatasetStore datasetStore) : IAsyncDi
             modelMetadata.UnknownDistanceThreshold < 0 ||
             modelMetadata.Labels is null ||
             modelMetadata.Labels.Count < 2 ||
-            modelMetadata.Labels.Select(static mapping => mapping.NumericId).Distinct().Count() != modelMetadata.Labels.Count)
+            modelMetadata.Labels.Select(static mapping => mapping.NumericId).Distinct().Count() != modelMetadata.Labels.Count ||
+            modelMetadata.Labels.Select(static mapping => mapping.InternalId).Distinct(StringComparer.Ordinal).Count() != modelMetadata.Labels.Count ||
+            modelMetadata.Labels.Select(static mapping => mapping.DisplayName).Distinct(StringComparer.CurrentCultureIgnoreCase).Count() != modelMetadata.Labels.Count)
         {
             throw new RecognitionException(RecognitionFailureKind.ModelInvalid, "The trained model metadata is inconsistent.");
         }
@@ -186,5 +190,12 @@ public sealed class LbphRecognitionService(DatasetStore datasetStore) : IAsyncDi
 
             _ = DisplayLabel.Create(mapping.DisplayName);
         }
+    }
+
+    private void ClearLoadedModel()
+    {
+        recognizer?.Dispose();
+        recognizer = null;
+        metadata = null;
     }
 }

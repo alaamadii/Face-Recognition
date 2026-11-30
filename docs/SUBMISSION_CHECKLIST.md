@@ -1,6 +1,6 @@
 # Submission Checklist
 
-Status is truthful as of PR #04 implementation. `[ ]` means incomplete or unverified; `[x]`
+Status is truthful as of PR #05 local validation. `[ ]` means incomplete or unverified; `[x]`
 means supported by repository evidence.
 
 ## Professor requirements
@@ -12,7 +12,7 @@ means supported by repository evidence.
 - [x] FR-005 Camera Start operation implemented and service-tested
 - [x] FR-006 Camera Stop operation and resource release service-tested
 - [x] FR-007 Select Image operation implemented and integration-tested
-- [ ] FR-008 understandable camera/model errors
+- [x] FR-008 understandable camera/image/cascade/dataset/model errors implemented and tested
 - [x] FR-009 C# OpenCV dependency and camera-free native compatibility test
 - [x] FR-010 WinForms PictureBox presentation
 
@@ -44,10 +44,10 @@ means supported by repository evidence.
 - [ ] Physical camera start/stop manually tested
 - [x] Camera unavailable scenario manually tested with responsive recovery
 - [x] Invalid/unsupported/corrupt/oversized image scenarios tested automatically
-- [ ] No-face and multiple-face scenarios tested (detection not implemented)
+- [x] No-face and multiple-region automated scenarios tested; real multi-face visual acceptance remains pending
 - [x] Missing/invalid Haar cascade scenarios tested
-- [ ] Missing/corrupt trained recognition model tested
-- [ ] Repeated stop/close disposal tested
+- [x] Missing/corrupt/invalidated trained recognition model tested
+- [x] Repeated stop and active-operation shutdown disposal tested without hardware
 - [x] PR #01 interface navigation/resizing/keyboard behavior validated
 - [x] Local data deletion/reset validated in isolated temporary directories
 
@@ -72,7 +72,8 @@ means supported by repository evidence.
 - [x] PR #02 opened
 - [x] PR #02 CI confirmed on its implementation/documentation head
 - [x] PR #03 opened and implementation/documentation-head CI confirmed
-- [x] PR #04 opened and implementation/documentation-head CI confirmed
+- [x] PR #04 merged after final-head CI
+- [x] PR #05 opened and implementation/documentation-head CI confirmed
 - [ ] All later phase PRs reviewed
 - [ ] Meaningful final commit history reviewed
 - [x] Student name: Alaa Madi

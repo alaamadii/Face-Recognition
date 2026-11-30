@@ -1,3 +1,4 @@
+using FaceRecognition.App.Lifecycle;
 using FaceRecognition.App.Presentation;
 using FaceRecognition.Core.Models;
 using FaceRecognition.Core.States;
@@ -16,6 +17,7 @@ public partial class MainForm
     private Button trainDatasetButton = null!;
     private Button resetDatasetButton = null!;
     private Label datasetStatusLabel = null!;
+    private readonly LatestOperationTracker datasetRefreshOperations = new();
     private bool datasetBusy;
 
     private void InitializeDatasetPage()
@@ -129,6 +131,12 @@ public partial class MainForm
 
     private async void AddDatasetLabelButton_Click(object? sender, EventArgs e)
     {
+        using ActiveOperationRegistry.OperationLease? operation = activeOperations.TryBegin("dataset-command");
+        if (operation is null)
+        {
+            return;
+        }
+
         if (!EnsureDatasetConsent())
         {
             return;
@@ -145,6 +153,7 @@ public partial class MainForm
         }
         catch (Exception exception)
         {
+            RecordDiagnostic(exception);
             ShowDatasetError(GetDatasetErrorMessage(exception));
         }
         finally
@@ -155,6 +164,12 @@ public partial class MainForm
 
     private async void AddDatasetSamplesButton_Click(object? sender, EventArgs e)
     {
+        using ActiveOperationRegistry.OperationLease? operation = activeOperations.TryBegin("dataset-command");
+        if (operation is null)
+        {
+            return;
+        }
+
         if (!EnsureDatasetConsent() || datasetLabelsListBox.SelectedItem is not DatasetListItem selected)
         {
             return;
@@ -191,6 +206,7 @@ public partial class MainForm
         }
         catch (Exception exception)
         {
+            RecordDiagnostic(exception);
             await RefreshDatasetViewAsync($"{added} örnek eklendi; işlem durdu. {GetDatasetErrorMessage(exception)}");
         }
         finally
@@ -201,6 +217,12 @@ public partial class MainForm
 
     private async void DeleteDatasetLabelButton_Click(object? sender, EventArgs e)
     {
+        using ActiveOperationRegistry.OperationLease? operation = activeOperations.TryBegin("dataset-command");
+        if (operation is null)
+        {
+            return;
+        }
+
         if (datasetLabelsListBox.SelectedItem is not DatasetListItem selected)
         {
             return;
@@ -227,6 +249,7 @@ public partial class MainForm
         }
         catch (Exception exception)
         {
+            RecordDiagnostic(exception);
             ShowDatasetError(GetDatasetErrorMessage(exception));
         }
         finally
@@ -237,6 +260,12 @@ public partial class MainForm
 
     private async void TrainDatasetButton_Click(object? sender, EventArgs e)
     {
+        using ActiveOperationRegistry.OperationLease? operation = activeOperations.TryBegin("dataset-command");
+        if (operation is null)
+        {
+            return;
+        }
+
         if (applicationState.Mode is not (ApplicationMode.Idle or ApplicationMode.ImageLoaded))
         {
             return;
@@ -244,6 +273,7 @@ public partial class MainForm
 
         if (applicationState.Mode is ApplicationMode.ImageLoaded)
         {
+            sourceOperations.Invalidate();
             ReplacePreviewImage(null);
             ResetRecognitionDisplay();
         }
@@ -260,6 +290,7 @@ public partial class MainForm
         }
         catch (Exception exception)
         {
+            RecordDiagnostic(exception);
             if (applicationState.Mode is ApplicationMode.Training)
             {
                 ApplyApplicationState(applicationState.TransitionTo(ApplicationMode.Idle));
@@ -275,6 +306,12 @@ public partial class MainForm
 
     private async void ResetDatasetButton_Click(object? sender, EventArgs e)
     {
+        using ActiveOperationRegistry.OperationLease? operation = activeOperations.TryBegin("dataset-command");
+        if (operation is null)
+        {
+            return;
+        }
+
         DialogResult confirmation = MessageBox.Show(
             this,
             "Tüm yerel etiketler, normalize edilmiş örnekler, metadata ve LBPH modeli kalıcı olarak silinsin mi?",
@@ -296,6 +333,7 @@ public partial class MainForm
         }
         catch (Exception exception)
         {
+            RecordDiagnostic(exception);
             ShowDatasetError(GetDatasetErrorMessage(exception));
         }
         finally
@@ -311,17 +349,29 @@ public partial class MainForm
             return;
         }
 
+        long refreshTicket = datasetRefreshOperations.Begin();
         try
         {
             DatasetSnapshot snapshot = await datasetStore.GetSnapshotAsync(formLifetimeCancellation.Token);
-            datasetLabelsListBox.BeginUpdate();
-            datasetLabelsListBox.Items.Clear();
-            foreach (DatasetLabelSummary label in snapshot.Labels)
+            if (shutdownInProgress || !datasetRefreshOperations.IsCurrent(refreshTicket))
             {
-                datasetLabelsListBox.Items.Add(new DatasetListItem(label));
+                return;
             }
 
-            datasetLabelsListBox.EndUpdate();
+            datasetLabelsListBox.BeginUpdate();
+            try
+            {
+                datasetLabelsListBox.Items.Clear();
+                foreach (DatasetLabelSummary label in snapshot.Labels)
+                {
+                    datasetLabelsListBox.Items.Add(new DatasetListItem(label));
+                }
+            }
+            finally
+            {
+                datasetLabelsListBox.EndUpdate();
+            }
+
             modelAvailable = snapshot.HasTrainedModel;
             modelStatusCard.UpdateValue(modelAvailable ? "Kullanılabilir" : "Kullanılamıyor");
             datasetStatusLabel.ForeColor = AppTheme.Info;
@@ -335,7 +385,11 @@ public partial class MainForm
         }
         catch (Exception exception)
         {
-            ShowDatasetError(GetDatasetErrorMessage(exception));
+            RecordDiagnostic(exception);
+            if (!shutdownInProgress && datasetRefreshOperations.IsCurrent(refreshTicket))
+            {
+                ShowDatasetError(GetDatasetErrorMessage(exception));
+            }
         }
         finally
         {
@@ -402,6 +456,12 @@ public partial class MainForm
             "Eğitim için en az iki etiket ve her etikette en az bir geçerli örnek gerekir.",
         DatasetException datasetException when datasetException.Kind is DatasetFailureKind.MetadataCorrupt =>
             "Yerel veri metadata dosyası geçersiz veya örneklerle tutarsız.",
+        DatasetException datasetException when datasetException.Kind is DatasetFailureKind.LabelNotFound =>
+            "Seçilen etiket artık yerel veri setinde bulunmuyor. Listeyi yenileyin.",
+        DatasetException datasetException when datasetException.Kind is DatasetFailureKind.OperationInProgress =>
+            "Aynı yerel veri veya eğitim işlemi zaten devam ediyor.",
+        DatasetException datasetException when datasetException.Kind is DatasetFailureKind.StorageFailure =>
+            "Yerel örnekler veya model okunamadı, yazılamadı ya da silinemedi. Dosya izinlerini kontrol edin.",
         EnrollmentException enrollmentException when enrollmentException.Kind is EnrollmentFailureKind.NoFace =>
             "Örnek görüntüde yüz bölgesi bulunamadı.",
         EnrollmentException enrollmentException when enrollmentException.Kind is EnrollmentFailureKind.MultipleFaces =>

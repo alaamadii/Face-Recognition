@@ -3,12 +3,14 @@ using FaceRecognition.Core.Models;
 
 namespace FaceRecognition.Infrastructure.Dataset;
 
-public sealed class DatasetStore
+public sealed class DatasetStore : IAsyncDisposable
 {
     private const int SchemaVersion = 1;
     private const string MetadataFileName = "dataset.json";
     private readonly SemaphoreSlim gate = new(1, 1);
     private readonly JsonSerializerOptions jsonOptions = new() { WriteIndented = true };
+    private readonly TaskCompletionSource disposalCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private int disposalState;
 
     public DatasetStore(string storageRoot)
     {
@@ -42,9 +44,11 @@ public sealed class DatasetStore
 
     public async Task<DatasetSnapshot> GetSnapshotAsync(CancellationToken cancellationToken = default)
     {
+        ThrowIfDisposing();
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            ThrowIfDisposing();
             DatasetDocument document = await LoadDocumentAsync(cancellationToken).ConfigureAwait(false);
             DatasetLabelSummary[] labels = document.Labels
                 .Select(static label => new DatasetLabelSummary(
@@ -67,9 +71,11 @@ public sealed class DatasetStore
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(displayLabel);
+        ThrowIfDisposing();
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            ThrowIfDisposing();
             DatasetDocument document = await LoadDocumentAsync(cancellationToken).ConfigureAwait(false);
             if (document.Labels.Any(label => string.Equals(
                     label.DisplayName,
@@ -84,6 +90,14 @@ public sealed class DatasetStore
             DeleteModelDirectory();
             await SaveDocumentAsync(document, cancellationToken).ConfigureAwait(false);
             return new DatasetLabelSummary(id, displayLabel, sampleCount: 0);
+        }
+        catch (DatasetException)
+        {
+            throw;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new DatasetException(DatasetFailureKind.StorageFailure, "The local label could not be stored.", exception);
         }
         finally
         {
@@ -103,9 +117,11 @@ public sealed class DatasetStore
             throw new ArgumentException("The sample does not use the configured normalization dimensions.", nameof(sample));
         }
 
+        ThrowIfDisposing();
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            ThrowIfDisposing();
             DatasetDocument document = await LoadDocumentAsync(cancellationToken).ConfigureAwait(false);
             LabelDocument label = document.Labels.SingleOrDefault(item => item.Id == labelId)
                 ?? throw new DatasetException(DatasetFailureKind.LabelNotFound, "The selected label no longer exists.");
@@ -148,25 +164,45 @@ public sealed class DatasetStore
     public async Task DeleteLabelAsync(string labelId, CancellationToken cancellationToken = default)
     {
         ValidateId(labelId, nameof(labelId));
+        ThrowIfDisposing();
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            ThrowIfDisposing();
             DatasetDocument document = await LoadDocumentAsync(cancellationToken).ConfigureAwait(false);
             LabelDocument? label = document.Labels.SingleOrDefault(item => item.Id == labelId);
+            string labelDirectory = ResolveInsideRoot("samples", labelId);
             if (label is null)
             {
+                if (Directory.Exists(labelDirectory))
+                {
+                    DeleteModelDirectory();
+                    Directory.Delete(labelDirectory, recursive: true);
+                    return;
+                }
+
                 throw new DatasetException(DatasetFailureKind.LabelNotFound, "The selected label no longer exists.");
             }
 
-            string labelDirectory = ResolveInsideRoot("samples", labelId);
+            // Invalidate the model before publishing metadata that removes the
+            // label. If saving fails, the old metadata and samples remain
+            // consistent and only retraining is required.
+            DeleteModelDirectory();
+            document.Labels.Remove(label);
+            await SaveDocumentAsync(document, cancellationToken).ConfigureAwait(false);
+
             if (Directory.Exists(labelDirectory))
             {
                 Directory.Delete(labelDirectory, recursive: true);
             }
-
-            document.Labels.Remove(label);
-            DeleteModelDirectory();
-            await SaveDocumentAsync(document, cancellationToken).ConfigureAwait(false);
+        }
+        catch (DatasetException)
+        {
+            throw;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new DatasetException(DatasetFailureKind.StorageFailure, "The selected local label could not be deleted.", exception);
         }
         finally
         {
@@ -176,9 +212,11 @@ public sealed class DatasetStore
 
     public async Task ResetAsync(CancellationToken cancellationToken = default)
     {
+        ThrowIfDisposing();
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            ThrowIfDisposing();
             cancellationToken.ThrowIfCancellationRequested();
             if (Directory.Exists(RootPath))
             {
@@ -195,11 +233,16 @@ public sealed class DatasetStore
         }
     }
 
-    internal async Task<TrainingDataset> LoadTrainingDatasetAsync(CancellationToken cancellationToken)
+    internal async Task<TResult> ExecuteWithTrainingDatasetAsync<TResult>(
+        Func<TrainingDataset, CancellationToken, Task<TResult>> operation,
+        CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(operation);
+        ThrowIfDisposing();
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            ThrowIfDisposing();
             DatasetDocument document = await LoadDocumentAsync(cancellationToken).ConfigureAwait(false);
             var labels = new List<TrainingLabel>(document.Labels.Count);
             foreach (LabelDocument label in document.Labels)
@@ -219,11 +262,34 @@ public sealed class DatasetStore
                 labels.Add(new TrainingLabel(label.Id, DisplayLabel.Create(label.DisplayName), samples));
             }
 
-            return new TrainingDataset(labels);
+            return await operation(new TrainingDataset(labels), cancellationToken).ConfigureAwait(false);
         }
         finally
         {
             gate.Release();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (Interlocked.CompareExchange(ref disposalState, 1, 0) != 0)
+        {
+            await disposalCompletion.Task.ConfigureAwait(false);
+            return;
+        }
+
+        try
+        {
+            await gate.WaitAsync().ConfigureAwait(false);
+            gate.Release();
+            gate.Dispose();
+            Volatile.Write(ref disposalState, 2);
+            disposalCompletion.TrySetResult();
+        }
+        catch (Exception exception)
+        {
+            disposalCompletion.TrySetException(exception);
+            throw;
         }
     }
 
@@ -359,6 +425,9 @@ public sealed class DatasetStore
             throw new ArgumentException("Internal identifiers must use the generated GUID format.", parameterName);
         }
     }
+
+    private void ThrowIfDisposing() =>
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref disposalState) != 0, this);
 
     private static void DeleteFileIfPresent(string path)
     {

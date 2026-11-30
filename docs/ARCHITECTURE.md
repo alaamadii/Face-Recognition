@@ -40,10 +40,10 @@ and Core-owned results. App converts presentation images and updates controls.
 
 | Component | Responsibility | Status |
 |---|---|---|
-| MainForm | Responsive recognition view, navigation, commands, UI dispatch, status, preview ownership | Camera/image sources implemented |
+| MainForm | Responsive recognition view, navigation, commands, UI dispatch, status, preview ownership, coordinated shutdown | Implemented and hardened |
 | MetricCard | Repeated accessible result/status presentation | Implemented |
 | Dataset view | Consent, label/sample management, training, deletion/reset | Implemented |
-| Settings view | Truthful planned-feature information | Implemented as placeholder |
+| Settings view | Truthful local camera/model/storage information | Implemented as informational view |
 | ApplicationState | Valid high-level operation transitions | Implemented |
 | ApplicationCapabilities | UI-independent valid-command mapping | Implemented and tested |
 | CameraService | Open/read/stop camera and own VideoCapture/capture worker | Implemented and hardware-free tested |
@@ -53,6 +53,8 @@ and Core-owned results. App converts presentation images and updates controls.
 | DatasetStore | Generated-ID local metadata, samples, invalidation, deletion | Implemented and integration tested |
 | EnrollmentService | Require exactly one detection and normalize the crop | Implemented and integration tested |
 | LbphTrainingService | Validate and train/save local LBPH model | Implemented and integration tested |
+| ActiveOperationRegistry | Reject duplicate logical UI work and let shutdown await active operations | Implemented and tested |
+| LatestOperationTracker | Reject results from superseded source and dataset requests | Implemented and tested |
 
 `ICameraService` exists in Core because App consumes it and Infrastructure
 implements it. The concrete image service stays in Infrastructure until another
@@ -64,8 +66,8 @@ consumer requires a Core-facing contract.
 flowchart LR
     Sidebar[Turkish navigation] --> Host[MainForm page host]
     Host --> Recognition[Recognition workspace]
-    Host --> Dataset[Dataset planned view]
-    Host --> Settings[Settings planned view]
+    Host --> Dataset[Consent-gated Dataset view]
+    Host --> Settings[Local processing information]
     Recognition --> Actions[Start / Stop / Select / Clear]
     Recognition --> Preview[PictureBox preview owner]
     Recognition --> Metrics[MetricCard status and results]
@@ -101,7 +103,12 @@ flowchart LR
 Stop and form close first prevent new frames, cancel the detection session,
 await its worker, then dispose the classifier and presentation image.
 
-## 4. Planned recognition sequence
+PR #05 adds two App-owned lifecycle boundaries. Named operation leases reject a
+duplicate command and allow shutdown to await work that already owns services.
+Monotonic source/dataset tickets make delayed results disposable rather than
+allowing them to overwrite a newer screen state.
+
+## 4. Implemented recognition sequence
 
 ```mermaid
 sequenceDiagram
@@ -142,6 +149,9 @@ stateDiagram-v2
     ImageLoaded --> ImageLoading: replace image
     ImageLoaded --> CameraStarting: start camera
     ImageLoaded --> Idle: clear
+    Idle --> Training: train requested
+    ImageLoaded --> Training: clear preview and train
+    Training --> Idle: complete/cancel/fail recovery
     Idle --> Faulted: failure
     CameraStarting --> Faulted: failure
     CameraActive --> Faulted: failure
@@ -172,6 +182,12 @@ Ownership must be explicit. A service never returns an OpenCV object through a
 Core contract. When App replaces a PictureBox image, it disposes the previous
 bitmap after detaching it.
 
+Shutdown order is: stop accepting UI operations, cancel the form lifetime,
+await registered operations, stop and await the camera pipeline, detach camera
+events, dispose camera capture, dispose the cached LBPH recognizer, dispose the
+Haar classifier, dispose the dataset serialization gate, dispose the form
+cancellation source, and finally release the PictureBox image.
+
 ## 7. Error handling
 
 - Expected failures become typed results or documented exceptions at the
@@ -182,6 +198,8 @@ bitmap after detaching it.
 - Partially created native resources are disposed in `finally`/`using` paths.
 - Invalid or missing models yield “model unavailable”; they do not silently
   label a face.
+- Recognition failures retain their exception chain for debugger diagnostics
+  while the UI continues showing face detection without a claimed identity.
 - Local images are limited to `.jpg`, `.jpeg`, `.png`, and `.bmp`, are rejected
   when empty or over 25 MiB, and must decode successfully before display.
 
@@ -201,10 +219,12 @@ local-data/
 ```
 
 Only normalized 100 × 100 grayscale crops are stored. Dataset JSON writes use a
-same-directory temporary file and replacement; model files are prepared in a
-temporary directory before replacement. Dataset mutations invalidate the model.
-Selected-label deletion removes its crop directory, and Reset removes the
-entire configured root after containment validation.
+same-directory temporary file and replacement. Training is serialized with
+dataset mutations, and model files are prepared in a temporary directory before
+an old-model backup/replacement/rollback sequence. Dataset mutations invalidate
+the model. Label deletion publishes consistent metadata before removing crops
+and can retry orphan cleanup. Reset removes the entire configured root after
+containment validation.
 
 ## 9. Design approach
 

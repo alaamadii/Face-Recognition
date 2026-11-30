@@ -180,3 +180,25 @@
 - **Consequences:** Any dataset mutation removes the model and requires
   retraining. The threshold remains unevaluated until consent-safe manual tests
   and must not be described as confidence, probability, or accuracy.
+
+## ADR-014 — Awaited operation registry and transactional local mutations
+
+- **Status:** Accepted
+- **Context:** UI state disabled conflicting buttons, but form close still needed
+  a deterministic way to await in-flight image, dataset, and training work.
+  Delayed callbacks and storage failures also needed explicit stale-result and
+  consistency behavior.
+- **Alternatives:** depend only on disabled controls; use a global service
+  locator/task list; block form close synchronously; track named leases and
+  latest-result tickets while keeping storage serialization local.
+- **Decision:** App owns named active-operation leases and monotonic result
+  tickets. Shutdown stops new leases, cancels, awaits existing leases and the
+  bounded camera worker, then disposes services in ownership order. DatasetStore
+  serializes training with mutations; deletion invalidates the model before
+  metadata publication, and model replacement keeps a rollback backup.
+- **Rationale:** The policy is small, deterministic, testable without hardware,
+  and preserves existing layer boundaries without adding a framework.
+- **Consequences:** A duplicate command is ignored or reported instead of
+  running concurrently. Dataset mutations wait for training. Physical camera
+  drivers can still have platform-specific blocking behavior, so repeated
+  hardware shutdown remains a separately recorded manual check.

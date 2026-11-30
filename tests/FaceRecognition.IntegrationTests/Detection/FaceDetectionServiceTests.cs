@@ -116,8 +116,10 @@ public sealed class FaceDetectionServiceTests : IDisposable
         var service = new FaceDetectionService(classifier);
 
         await service.DisposeAsync();
+        await service.DisposeAsync();
 
         Assert.True(classifier.Disposed);
+        Assert.Equal(1, classifier.DisposeCount);
         await Assert.ThrowsAsync<ObjectDisposedException>(() => service.DetectAsync(CreateFrame()));
     }
 
@@ -142,6 +144,8 @@ public sealed class FaceDetectionServiceTests : IDisposable
 
         public bool Disposed { get; private set; }
 
+        public int DisposeCount { get; private set; }
+
         public int ObservedChannelCount { get; private set; }
 
         public Size ObservedSize { get; private set; }
@@ -154,6 +158,10 @@ public sealed class FaceDetectionServiceTests : IDisposable
             return detectedRegions;
         }
 
-        public void Dispose() => Disposed = true;
+        public void Dispose()
+        {
+            DisposeCount++;
+            Disposed = true;
+        }
     }
 }

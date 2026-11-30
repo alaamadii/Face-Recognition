@@ -11,7 +11,7 @@ against voluntary samples.
 
 **Student number:** Not yet provided
 
-**Current phase:** PR #04 — Voluntary local dataset and LBPH recognition
+**Current phase:** PR #05 — Lifecycle, error, and quality hardening
 
 > This is a local classroom demonstration, not an identity-verification,
 > surveillance, attendance, access-control, or safety system. Predictions are
@@ -19,9 +19,11 @@ against voluntary samples.
 
 ## Status
 
-PR #04 adds explicit consent-gated sample enrollment, ignored local storage,
-LBPH training, experimental Known/Unknown predictions, per-face LBPH distances,
-and complete local deletion. No camera frame is saved automatically.
+PR #05 hardens the implemented camera, image, detection, dataset, training, and
+recognition workflows. Active UI work is awaited during shutdown, stale results
+are rejected, duplicate operations are blocked, storage/model replacement is
+retry-safe, and native resources are disposed deterministically. No camera
+frame is saved automatically.
 
 | Capability | Status |
 |---|---|
@@ -34,6 +36,7 @@ and complete local deletion. No camera frame is saved automatically.
 | Local image validation and preview | Implemented and integration tested |
 | Offline face detection and rectangles | Implemented and hardware-free tested; real-face visual acceptance pending |
 | Voluntary dataset, deletion, and LBPH recognition | Implemented and synthetic-test verified; real-face acceptance not run |
+| Cancellation, stale-result prevention, and deterministic shutdown | Implemented and automated-test verified |
 | Authentic screenshots | Planned for PR #06 |
 
 ## Technology
@@ -43,7 +46,7 @@ and complete local deletion. No camera frame is saved automatically.
 - OpenCvSharp4.Windows 4.13.0.20261107 (full runtime)
 - Haar detection and LBPH recognition implemented locally
 - xUnit and GitHub Actions
-- System.Text.Json for planned local metadata
+- System.Text.Json for versioned local metadata
 
 The full OpenCvSharp Windows package is intentional: its native runtime includes
 video input and OpenCV contrib modules required by LBPH. The Slim runtime is not
@@ -97,12 +100,13 @@ See [Architecture](docs/ARCHITECTURE.md),
 
 ## User workflow
 
-On Tanıma, choose **Kamerayı Başlat** for a visible camera preview, stop it with
+On **Tanıma**, choose **Kamerayı Başlat** for a visible camera preview, stop it with
 **Kamerayı Durdur**, or choose **Görüntü Seç** to load a local `.jpg`, `.jpeg`,
 `.png`, or `.bmp` file up to 25 MiB. **Önizlemeyi Temizle** releases the current
-display. Detection and recognition values remain empty until later phases.
+display. Detection rectangles and experimental recognition values update when
+their local models are available.
 
-The planned complete workflow is:
+The implemented workflow is:
 
 1. Add clear, voluntary local samples under a label and give informed consent.
 2. Train a local LBPH model after dataset validation.
@@ -111,7 +115,7 @@ The planned complete workflow is:
 5. Stop the camera and delete local samples/model when finished.
 
 Source input, detection, voluntary sample management, deletion, training, and
-experimental recognition are implemented through PR #04.
+experimental recognition are implemented through PR #04 and hardened in PR #05.
 
 ## Private data
 
@@ -130,7 +134,6 @@ informed volunteers. See [Security and Privacy](docs/SECURITY_PRIVACY.md).
 - The provisional Unknown threshold is unevaluated and is not an accuracy claim.
 - Real two-person recognition and Unknown-person acceptance have not been run.
 - Green rectangles are experimental face-like regions, not identities.
-- Labels and LBPH predictions remain unavailable.
 - LBPH quality will depend on lighting, pose, camera, and sample diversity.
 - There is no liveness or spoof detection.
 
