@@ -10,8 +10,8 @@ only after implementation, relevant documentation, local validation, and CI.
 | PR #02 | `feat/camera-and-images` | Visible camera lifecycle, image selection, preview, cancellation and errors | PR #01 | Complete: PR #3 merged; live hardware/image-display acceptance remains pending |
 | PR #03 | `feat/face-detection` | Reviewed Haar asset, all-face detection, rectangles, no-face handling | PR #02 | Complete: PR #4 merged; real-face/multi-face visual acceptance remains pending |
 | PR #04 | `feat/face-recognition` | Voluntary dataset management, LBPH training, labels, distance, Unknown, deletion | PR #03 | Complete: PR #5 merged; consented real-person acceptance not run |
-| PR #05 | `fix/quality-and-errors` | Edge cases, disposal, responsiveness, privacy and acceptance testing | PR #04 | In review: PR #6; automated tests and initial CI pass; hardware/real-person checks not run |
-| PR #06 | `docs/final-submission` | Authentic screenshots, final evidence, explanation and submission review | PR #05 | Planned |
+| PR #05 | `fix/quality-and-errors` | Edge cases, disposal, responsiveness, privacy and acceptance testing | PR #04 | Complete: PR #6 merged as `3072dd1`; hardware/real-person checks Not run |
+| PR #06 | `docs/final-submission` | Authentic screenshots, final evidence, explanation and submission review | PR #05 | In progress: final documentation/screenshots complete locally; final-head CI pending |
 
 ## Milestone gates
 
@@ -31,14 +31,19 @@ only after implementation, relevant documentation, local validation, and CI.
 
 ### Submission gate
 
-- Repeated camera lifecycle and form-close disposal pass on real hardware.
+- Repeated camera lifecycle and form-close disposal pass on real hardware, or
+  remain explicitly Not run without claiming the submission gate complete.
 - Local deletion works and no private data is tracked.
 - Two authentic consent-safe screenshots are included.
 - Traceability and checklist link each claim to evidence.
-- Student number is supplied.
+- Student number is supplied; currently unresolved and not invented.
 
 ## Optional work
 
 Dataset/training UI and multiple-face detection support the assignment and are
 implemented. Automatic face-image saving remains excluded. More advanced
 models, cloud sync, attendance, and surveillance are outside scope.
+
+Implementation phases are complete. Remaining work is evidence/metadata only:
+physical-camera and consented real-person acceptance, student number, owner
+license decision, PR #06 review, and final-head GitHub Actions.

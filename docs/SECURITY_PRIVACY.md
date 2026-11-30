@@ -79,7 +79,7 @@ must manage OS backups and device access appropriately.
 ## Result presentation
 
 - Display “Unknown” when the model is unavailable or distance exceeds the
-  evaluated threshold.
+  provisional unevaluated threshold.
 - Call the numeric output “LBPH distance,” never confidence percentage,
   probability, accuracy, or identity proof.
 - State that predictions are experimental and affected by light, pose, camera,
@@ -99,3 +99,24 @@ remove the data from current history using an explicitly approved process,
 rotate any exposed secrets, and treat prior clones/caches as potentially
 retaining it. Ordinary feature work must never rewrite history without explicit
 authorization.
+
+## Final submission privacy review
+
+Reviewed on 2026-11-30:
+
+- local-data contained zero generated samples, labels, metadata, captures, or
+  models before and after the non-biometric UI checks;
+- Git ignore probes covered dataset metadata, normalized crops, trained models,
+  captures, and temporary exports;
+- the three committed PNG files show only the real Release application in
+  idle/empty/informational states;
+- visual inspection found no face, volunteer name, personal path, secret,
+  notification, or unrelated desktop content;
+- documentation contains no absolute developer path;
+- no attendance, employee management, database, cloud, telemetry, surveillance,
+  scraping, access-control, or production-identity feature was added.
+
+Public screenshots are intentionally not stored below local-data because they
+contain no private or biometric material and are submission documentation.
+Recognition-success screenshots remain excluded without explicit authorization,
+appropriate hardware, and informed consent.

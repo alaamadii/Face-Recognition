@@ -492,3 +492,54 @@ Physical-camera repetition, consented real-person/two-person/Unknown evaluation,
 the provisional threshold study, authentic consent-safe screenshots, student
 number/license completion, and final submission packaging remain PR #06 or a
 separately authorized manual acceptance session.
+
+### Completion
+
+PR #6 passed final-head CI and was merged into `main` on 2026-11-30 as commit
+`3072dd1f8ceef5453cd8def0afe259a5d8c01c74` after user review.
+
+## PR #06 — Finalize submission evidence and documentation
+
+- **Date:** 2026-11-30 (Asia/Riyadh)
+- **Branch:** `docs/final-submission`
+- **Objective:** reconcile final claims with the implementation, add authentic
+  privacy-safe Release screenshots, perform a final non-biometric acceptance
+  check, and prepare submission evidence without claiming unrun hardware or
+  real-person results.
+
+### Implementation audit
+
+The read-only review confirmed the App/Core/Infrastructure dependency direction,
+Core independence from WinForms/drawing/OpenCV/filesystem/JSON/native details,
+async pipelines, UI-thread presentation, bounded latest-frame work,
+duplicate/stale-result guards, awaited shutdown, deterministic native ownership,
+detection fallback when recognition is unavailable, generated contained dataset
+paths, model invalidation, selected-label deletion, complete reset, and an empty
+tracked private-data boundary.
+
+A narrow UI copy correction removed outdated “planned” wording and states that
+Dataset actions require consent, Haar/LBPH is local and experimental, and LBPH
+distance is not probability or verified identity. No product feature was added.
+
+### Authentic screenshots and visible acceptance
+
+Three unedited application-window captures were created from the real Release
+build: truthful Recognition idle, empty Dataset, and local-processing
+information. Visual review found no face, label, path, secret, notification, or
+unrelated desktop content.
+
+The visible check passed Release launch, Recognition/Dataset/Settings
+navigation, eight keyboard-focusable controls, configured-minimum and
+1400 × 900 resizing, truthful initial state, clean close, and zero private
+entries before/after. Windows input isolation blocked safe automation of the
+reset confirmation dialog, so that interaction remains Not run manually;
+isolated reset/deletion tests are separate automated evidence.
+
+### Evidence boundaries
+
+Successful camera preview, repeated hardware start/stop, positive real-face and
+multi-face detection, real-person enrollment, two-person recognition,
+Unknown-person rejection, camera recognition, and threshold evaluation were
+not run. Screenshots prove presentation only. Generated patterns prove wiring,
+not recognition accuracy. Student number and owner license decision remain
+unresolved.

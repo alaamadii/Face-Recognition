@@ -2,151 +2,126 @@
 
 [![.NET CI](https://github.com/alaamadii/Face-Recognition/actions/workflows/dotnet.yml/badge.svg)](https://github.com/alaamadii/Face-Recognition/actions/workflows/dotnet.yml)
 
-An educational Windows desktop application for **YMH219 Object-Oriented
-Programming** at Fırat University. The finished application will display a
-webcam or selected image, mark detected faces, and demonstrate local recognition
-against voluntary samples.
+An educational Windows Forms application for **YMH219 Object-Oriented
+Programming** at Fırat University. It demonstrates local camera/image input,
+Haar face detection, and experimental LBPH recognition using voluntary samples.
 
 **Student:** Alaa Madi
 
-**Student number:** Not yet provided
+**Student number:** Not provided
 
-**Current phase:** PR #05 — Lifecycle, error, and quality hardening
+**Repository license:** No owner decision supplied
 
-> This is a local classroom demonstration, not an identity-verification,
-> surveillance, attendance, access-control, or safety system. Predictions are
-> experimental and the application has no liveness detection.
+**Submission status:** implementation complete; specified physical-camera and
+real-person acceptance checks remain **Not run**.
 
-## Status
+> This is not identity verification, surveillance, attendance, access control,
+> or a safety system. A rectangle is a face-like detection. An LBPH label is an
+> experimental prediction, and LBPH distance is not probability or confidence.
 
-PR #05 hardens the implemented camera, image, detection, dataset, training, and
-recognition workflows. Active UI work is awaited during shutdown, stale results
-are rejected, duplicate operations are blocked, storage/model replacement is
-retry-safe, and native resources are disposed deterministically. No camera
-frame is saved automatically.
+## Final status
 
-| Capability | Status |
+| Capability | Evidence |
 |---|---|
-| Layered .NET 10 solution | Implemented |
-| Responsive Windows Forms interface | Implemented and manually validated |
-| PictureBox preview and truthful result/status display | Implemented for camera and local images |
-| Core state and operation availability | Implemented and unit tested |
-| Native OpenCV and LBPH loading | Compatibility test implemented |
-| Camera start/stop and preview | Implemented; real-camera preview still needs hardware validation |
-| Local image validation and preview | Implemented and integration tested |
-| Offline face detection and rectangles | Implemented and hardware-free tested; real-face visual acceptance pending |
-| Voluntary dataset, deletion, and LBPH recognition | Implemented and synthetic-test verified; real-face acceptance not run |
-| Cancellation, stale-result prevention, and deterministic shutdown | Implemented and automated-test verified |
-| Authentic screenshots | Planned for PR #06 |
+| Layered .NET 10 Windows solution | Release build and boundary audit |
+| WinForms PictureBox interface | Implemented; launch/navigation/resize/keyboard checks passed |
+| Camera and selected-image input | Implemented and hardware-free tested; successful physical preview Not run |
+| Offline Haar detection and rectangles | Implemented; cascade/checksum/region/overlay tests passed; positive real-face check Not run |
+| Voluntary dataset and deletion | Implemented; generated-ID storage, invalidation, deletion, and reset tests passed |
+| Local LBPH training and Known/Unknown output | Implemented and synthetic-pattern tested; real two-person/Unknown evaluation Not run |
+| Cancellation, stale-result prevention, and shutdown | Automated lifecycle tests passed |
+| Authentic screenshots | Three reviewed Release-window captures included |
+| Private runtime data | No generated sample, label, metadata, capture, or model tracked |
 
-## Technology
+## Screenshots
 
-- C# and .NET 10
+These images prove that the real Release application launches and presents
+truthful empty/idle states. They do **not** prove camera operation, real-face
+detection, recognition accuracy, or threshold quality.
+
+![Recognition view in truthful idle state](docs/screenshots/recognition-idle.png)
+
+![Empty voluntary dataset view](docs/screenshots/dataset-empty.png)
+
+![Local-processing information view](docs/screenshots/settings-local-processing.png)
+
+Detailed captions are in [docs/screenshots/README.md](docs/screenshots/README.md).
+
+## Technology and architecture
+
+- C# and .NET 10 (global.json pins SDK 10.0.402)
 - Windows Forms on Windows x64
-- OpenCvSharp4.Windows 4.13.0.20261107 (full runtime)
-- Haar detection and LBPH recognition implemented locally
-- xUnit and GitHub Actions
-- System.Text.Json for versioned local metadata
+- OpenCvSharp4.Windows 4.13.0.20261107, full runtime
+- Offline Haar cascade detection and local LBPH recognition
+- xUnit and Windows GitHub Actions
+- Ignored local JSON/sample/model storage; no database or cloud service
 
-The full OpenCvSharp Windows package is intentional: its native runtime includes
-video input and OpenCV contrib modules required by LBPH. The Slim runtime is not
-suitable for this project.
+    FaceRecognition.App (WinForms)
+        ├── FaceRecognition.Core
+        └── FaceRecognition.Infrastructure ──> FaceRecognition.Core
 
-## Prerequisites
+    FaceRecognition.Core.Tests ──> FaceRecognition.Core
+    FaceRecognition.IntegrationTests ──> Infrastructure + Core
 
-- Windows 10 or 11, x64
-- .NET SDK 10.0.402 (pinned by `global.json`)
-- Git
-- A webcam only for manual camera-preview validation
+Core is platform-independent and contains domain models, contracts, validation,
+and state. Infrastructure owns OpenCV, camera, decoding, training, recognition,
+and local storage. App owns WinForms controls, UI-thread dispatch, composition,
+and presentation.
 
-No Python, database, cloud API, paid service, GPU, or webcam is needed to build
-and run the automated tests.
+## Build, test, and run
 
-## Build and test
+Prerequisites are Windows 10/11 x64, Git, and .NET SDK 10.0.402. A webcam is
+needed only for the separate hardware acceptance session.
 
-```powershell
-git clone https://github.com/alaamadii/Face-Recognition.git
-cd Face-Recognition
-dotnet restore FaceRecognition.slnx
-dotnet format FaceRecognition.slnx --verify-no-changes --no-restore
-dotnet build FaceRecognition.slnx --configuration Release --no-restore
-dotnet test FaceRecognition.slnx --configuration Release --no-build
-```
+    git clone https://github.com/alaamadii/Face-Recognition.git
+    cd Face-Recognition
+    dotnet restore FaceRecognition.slnx
+    dotnet format FaceRecognition.slnx --verify-no-changes --no-restore
+    dotnet build FaceRecognition.slnx --configuration Release --no-restore
+    dotnet test FaceRecognition.slnx --configuration Release --no-build
+    dotnet run --project src/FaceRecognition.App/FaceRecognition.App.csproj --configuration Release
 
-Run the application interface:
+No Python, paid service, GPU, database, private image, network service, or
+physical camera is needed for the automated tests.
 
-```powershell
-dotnet run --project src/FaceRecognition.App/FaceRecognition.App.csproj
-```
+## Demonstration workflow
 
-## Architecture
+1. Launch the Release application and explain the truthful idle **Tanıma** view.
+2. In **Veri Seti**, add only owned or informed-volunteer images and confirm
+   consent. Each enrollment image must contain exactly one detected face.
+3. Create at least two labels and train the local LBPH model.
+4. Return to **Tanıma**, explicitly start camera 0 or choose a supported local
+   image, then discuss rectangles, experimental labels, and raw LBPH distance.
+5. Stop capture and use **Seçili Etiketi Sil** or **Yerel Veriyi Sıfırla** to
+   remove local samples and the trained model.
 
-```text
-FaceRecognition.App (WinForms)
-    ├── FaceRecognition.Core
-    └── FaceRecognition.Infrastructure ──> FaceRecognition.Core
-
-FaceRecognition.Core.Tests ──> FaceRecognition.Core
-FaceRecognition.IntegrationTests ──> Infrastructure + Core
-```
-
-Core is platform-independent and must not reference WinForms, `System.Drawing`,
-OpenCvSharp, or native resources. Infrastructure owns OpenCV and filesystem
-integration. App owns controls, UI-thread dispatch, and presentation.
-
-See [Architecture](docs/ARCHITECTURE.md),
-[Requirements](docs/REQUIREMENTS.md), and
-[Computer Vision](docs/COMPUTER_VISION.md) for the planned design.
-
-## User workflow
-
-On **Tanıma**, choose **Kamerayı Başlat** for a visible camera preview, stop it with
-**Kamerayı Durdur**, or choose **Görüntü Seç** to load a local `.jpg`, `.jpeg`,
-`.png`, or `.bmp` file up to 25 MiB. **Önizlemeyi Temizle** releases the current
-display. Detection rectangles and experimental recognition values update when
-their local models are available.
-
-The implemented workflow is:
-
-1. Add clear, voluntary local samples under a label and give informed consent.
-2. Train a local LBPH model after dataset validation.
-3. Start the visible camera preview or select a local image.
-4. Review face rectangles, experimental labels, and LBPH distance values.
-5. Stop the camera and delete local samples/model when finished.
-
-Source input, detection, voluntary sample management, deletion, training, and
-experimental recognition are implemented through PR #04 and hardened in PR #05.
-
-## Private data
-
-Photographs, labels, camera captures, and trained models remain in ignored
-`local-data/` storage. Never commit them. Only use your own face or samples from
-informed volunteers. See [Security and Privacy](docs/SECURITY_PRIVACY.md).
+Photographs, normalized crops, labels, and models remain under ignored
+local-data/. Original images and camera frames are not saved automatically.
 
 ## Known limitations
 
-- The camera service is implemented, but the available test machine could not
-  open its default camera; a successful live hardware preview is not yet recorded.
-- Image file decoding is automated-test verified; interactive file selection
-  still needs a final human acceptance check.
-- The Haar detector can miss faces or produce false positives; no detection
-  accuracy claim has been established.
-- The provisional Unknown threshold is unevaluated and is not an accuracy claim.
-- Real two-person recognition and Unknown-person acceptance have not been run.
-- Green rectangles are experimental face-like regions, not identities.
-- LBPH quality will depend on lighting, pose, camera, and sample diversity.
-- There is no liveness or spoof detection.
+- Successful physical-camera preview and repeated hardware start/stop are Not run.
+- Positive real-face and real multi-face visual checks are Not run.
+- Real-person enrollment, two-person recognition, Unknown-person rejection,
+  camera recognition, and threshold evaluation are Not run.
+- The threshold 70.0 is provisional and unevaluated.
+- Haar may miss faces or return false positives; LBPH is sensitive to pose,
+  lighting, alignment, resolution, and dataset balance.
+- No accuracy, false-match, timing, coverage, liveness, or spoof-resistance
+  claim is made.
+- Student number and repository license decision remain unresolved.
 
 ## Documentation
 
-- [Requirements](docs/REQUIREMENTS.md)
+- [Final submission overview](docs/FINAL_SUBMISSION.md)
+- [Requirements and traceability](docs/REQUIREMENTS.md)
 - [Architecture](docs/ARCHITECTURE.md)
-- [Computer vision design](docs/COMPUTER_VISION.md)
-- [Development journal](docs/DEVELOPMENT.md)
-- [Architecture decisions](docs/DECISIONS.md)
-- [Testing](docs/TESTING.md)
+- [Computer vision](docs/COMPUTER_VISION.md)
+- [Testing evidence](docs/TESTING.md)
 - [Security and privacy](docs/SECURITY_PRIVACY.md)
 - [User guide](docs/USER_GUIDE.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Decisions](docs/DECISIONS.md)
+- [Development journal](docs/DEVELOPMENT.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Submission checklist](docs/SUBMISSION_CHECKLIST.md)

@@ -98,10 +98,12 @@ At least two voluntary labels are required for the professor demonstration.
 Samples should vary modestly in expression and lighting while remaining clear.
 Only the student's own samples or informed volunteers may be used.
 
-## Evaluation plan
+## Evaluation status
 
-Evaluation will be recorded in PR #06 or a separately authorized manual session and will separate training samples
-from evaluation samples. It will cover:
+The implementation and synthetic-pattern wiring are verified, but a consented
+real-person evaluation was not authorized during PR #06. A future separately
+authorized manual session must separate training from evaluation samples and
+cover:
 
 - known-label predictions under ordinary lighting;
 - unknown rejection using a consented non-enrolled sample or permitted
@@ -111,7 +113,10 @@ from evaluation samples. It will cover:
 - pose, illumination, and camera-quality sensitivity;
 - observed distances without converting them to percentages.
 
-No accuracy, false-match rate, timing, or threshold result exists yet.
+Successful camera preview, positive real-face/multi-face detection, real-person
+enrollment, two-person recognition, Unknown-person rejection, camera
+recognition, and threshold evaluation remain **Not run**. No accuracy,
+false-match rate, timing, or threshold-quality result exists.
 
 ## Limitations
 
@@ -127,7 +132,8 @@ No accuracy, false-match rate, timing, or threshold result exists yet.
 
 The reference used Python, Streamlit, `face_recognition`/dlib embeddings, and a
 database-backed attendance workflow. This independent project uses C#,
-WinForms, OpenCvSharp, Haar detection, and planned LBPH. It intentionally omits
+WinForms, OpenCvSharp, Haar detection, and implemented local LBPH. It
+intentionally omits
 employees, attendance rules, persistence databases, reports, and exports. Only
 the reference project's separation, validation, unknown-result handling,
 local-first privacy, testing, and cleanup lessons are retained.

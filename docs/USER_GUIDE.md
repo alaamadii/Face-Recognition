@@ -2,8 +2,9 @@
 
 ## Current availability
 
-PR #05 retains the PR #04 voluntary enrollment and local LBPH workflow while
-hardening cancellation, stale-result rejection, deletion, and shutdown cleanup.
+The final implementation includes voluntary enrollment, local LBPH training,
+experimental prediction, cancellation, stale-result rejection, deletion, and
+ordered shutdown cleanup. Hardware/real-person acceptance remains Not run.
 
 ## Install and launch the application
 
@@ -104,3 +105,20 @@ and display resources before exit.
 Keep the camera visible, obtain consent, do not upload or commit samples, and do
 not use a prediction for attendance, access, discipline, safety, or any other
 high-impact decision.
+
+## Submission demonstration
+
+For a privacy-safe presentation without biometric data:
+
+1. launch the Release build and show the truthful idle Recognition state;
+2. navigate with Tab through Recognition, Dataset, and Settings;
+3. explain that the empty Dataset controls require ownership/informed consent;
+4. distinguish Haar rectangles from LBPH label predictions and describe raw
+   distance as non-probabilistic;
+5. explain generated-ID local storage, model invalidation, and complete reset;
+6. close the form and confirm the process exits.
+
+The reviewed reference views are [Recognition idle](screenshots/recognition-idle.png),
+[empty Dataset](screenshots/dataset-empty.png), and
+[local-processing information](screenshots/settings-local-processing.png).
+They do not demonstrate camera or recognition success.

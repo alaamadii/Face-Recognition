@@ -21,3 +21,8 @@ temporary local paths, and label deletion keeps a consistent retry state if a
 filesystem cleanup fails.
 Never commit, copy, or share any content from this directory. Filesystem reset
 does not guarantee secure erasure from backups or SSD history.
+
+Final submission review on 2026-11-30 confirmed zero generated sample, label,
+metadata, capture, export, or model entries. This README is the only tracked
+file in local-data. Public application screenshots contain no biometric/private
+data and are stored separately under docs/screenshots.
