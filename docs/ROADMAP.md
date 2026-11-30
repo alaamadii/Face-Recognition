@@ -9,8 +9,8 @@ only after implementation, relevant documentation, local validation, and CI.
 | PR #01 | `feat/application-ui` | Recognition layout, PictureBox, navigation, state-driven commands and feedback | PR #00 | Complete: PR #2 merged |
 | PR #02 | `feat/camera-and-images` | Visible camera lifecycle, image selection, preview, cancellation and errors | PR #01 | Complete: PR #3 merged; live hardware/image-display acceptance remains pending |
 | PR #03 | `feat/face-detection` | Reviewed Haar asset, all-face detection, rectangles, no-face handling | PR #02 | Complete: PR #4 merged; real-face/multi-face visual acceptance remains pending |
-| PR #04 | `feat/face-recognition` | Voluntary dataset management, LBPH training, labels, distance, Unknown, deletion | PR #03 | In review: PR #5; automated tests and initial CI pass; consented real-person acceptance not run |
-| PR #05 | `fix/quality-and-errors` | Edge cases, disposal, responsiveness, privacy and acceptance testing | PR #04 | Planned |
+| PR #04 | `feat/face-recognition` | Voluntary dataset management, LBPH training, labels, distance, Unknown, deletion | PR #03 | Complete: PR #5 merged; consented real-person acceptance not run |
+| PR #05 | `fix/quality-and-errors` | Edge cases, disposal, responsiveness, privacy and acceptance testing | PR #04 | Implemented locally; automated tests and non-camera UI acceptance pass; hardware/real-person checks not run |
 | PR #06 | `docs/final-submission` | Authentic screenshots, final evidence, explanation and submission review | PR #05 | Planned |
 
 ## Milestone gates
@@ -40,6 +40,5 @@ only after implementation, relevant documentation, local validation, and CI.
 ## Optional work
 
 Dataset/training UI and multiple-face detection support the assignment and are
-planned. Automatic face-image saving is excluded unless later explicitly
-requested with consent and a visible action. More advanced models, cloud sync,
-attendance, and surveillance are outside scope.
+implemented. Automatic face-image saving remains excluded. More advanced
+models, cloud sync, attendance, and surveillance are outside scope.

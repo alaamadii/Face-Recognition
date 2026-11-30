@@ -16,5 +16,8 @@ generated GUIDs are used for every directory and filename.
 
 Adding or deleting dataset content invalidates the trained model. The Dataset
 view can delete a selected label and its crops or reset this entire directory.
+Training is serialized with dataset mutations. Metadata/model replacement uses
+temporary local paths, and label deletion keeps a consistent retry state if a
+filesystem cleanup fails.
 Never commit, copy, or share any content from this directory. Filesystem reset
 does not guarantee secure erasure from backups or SSD history.

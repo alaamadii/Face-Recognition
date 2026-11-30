@@ -92,6 +92,27 @@ manually. Use confirmed **Yerel Veriyi Sıfırla** to remove inconsistent local
 state, then enroll consented samples again. Never copy another person's model or
 metadata into this directory.
 
+## A dataset or training operation is already running
+
+Wait for the visible operation status to finish. PR #05 rejects a duplicate
+dataset command or a second LBPH training call rather than allowing concurrent
+writes. If the window is closing, let shutdown complete instead of starting a
+new operation.
+
+## Local label or reset deletion fails
+
+Close software that may be scanning or locking `local-data/`, verify the current
+Windows account owns the directory, and retry the same confirmed action. Label
+metadata is published consistently before crop cleanup, so a retry can remove an
+orphaned generated directory. Do not manually redirect or move the configured
+root outside `local-data/`.
+
+## The model becomes unavailable while faces are still outlined
+
+This is the safe fallback. A dataset mutation removes the stale model, and a
+cached recognizer rechecks that model files still exist. Detection continues;
+review the Dataset counts and retrain only after the intended samples are ready.
+
 ## Prediction is unexpectedly Unknown or incorrect
 
 LBPH distance is sensitive to lighting, pose, crop alignment, and sample

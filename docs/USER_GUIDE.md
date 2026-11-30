@@ -2,8 +2,8 @@
 
 ## Current availability
 
-PR #04 adds explicit voluntary sample enrollment, local LBPH training,
-experimental labels/distances, Unknown handling, and complete local deletion.
+PR #05 retains the PR #04 voluntary enrollment and local LBPH workflow while
+hardening cancellation, stale-result rejection, deletion, and shutdown cleanup.
 
 ## Install and launch the application
 
@@ -25,13 +25,13 @@ unavailable. A webcam is not opened and no personal data is created.
 ## Current navigation
 
 - **Tanıma:** preview surface, source controls, result/status cards, and feedback.
-- **Veri Seti:** planned-feature information for voluntary samples and training.
-- **Ayarlar:** planned camera/model/storage information and privacy boundary.
+- **Veri Seti:** consent, labels, sample counts, training, label deletion, and complete reset.
+- **Ayarlar:** local camera/model/storage information and privacy boundary.
 
 Use Tab to move through navigation and available actions. While Idle,
 **Kamerayı Durdur** and **Önizlemeyi Temizle** are disabled.
 
-## Planned recognition workflow
+## Current recognition workflow
 
 ### Prepare voluntary samples
 
@@ -70,7 +70,8 @@ frame is saved automatically.
 
 An invalid extension, empty file, oversized file, missing file, permission
 failure, corrupt image, or missing/invalid cascade produces an actionable
-Turkish message. Identity recognition remains planned for PR #04.
+Turkish message. If the recognition model is missing or invalid, face detection
+continues and the model status becomes unavailable.
 
 ### Understand detection results
 
@@ -92,6 +93,11 @@ Use **Seçili Etiketi Sil** to remove that label, all its normalized crops, and
 the now-stale model. Use **Yerel Veriyi Sıfırla** to remove all labels, crops,
 metadata, and the trained model after confirmation. The application cannot
 guarantee secure erasure from backups or SSD history.
+
+During image loading, training, deletion, or shutdown, conflicting controls are
+temporarily disabled. Cancellation restores a usable state; closing the form
+waits for active operations and releases camera, OpenCV, model, storage, token,
+and display resources before exit.
 
 ## Responsible use
 
