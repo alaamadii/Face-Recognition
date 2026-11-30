@@ -5,6 +5,7 @@ namespace FaceRecognition.Infrastructure.Camera;
 internal sealed class OpenCvCameraCapture : ICameraCapture
 {
     private readonly VideoCapture capture = new();
+    private int disposed;
 
     public bool IsOpened => capture.IsOpened();
 
@@ -14,6 +15,11 @@ internal sealed class OpenCvCameraCapture : ICameraCapture
 
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref disposed, 1) != 0)
+        {
+            return;
+        }
+
         capture.Release();
         capture.Dispose();
     }

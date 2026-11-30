@@ -10,6 +10,7 @@ internal sealed class OpenCvFaceClassifier : IFaceClassifier
     internal const int MinimumFaceSizePixels = 30;
 
     private readonly CascadeClassifier classifier;
+    private int disposed;
 
     private OpenCvFaceClassifier(CascadeClassifier classifier)
     {
@@ -59,5 +60,11 @@ internal sealed class OpenCvFaceClassifier : IFaceClassifier
         flags: HaarDetectionTypes.ScaleImage,
         minSize: new Size(MinimumFaceSizePixels, MinimumFaceSizePixels));
 
-    public void Dispose() => classifier.Dispose();
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref disposed, 1) == 0)
+        {
+            classifier.Dispose();
+        }
+    }
 }

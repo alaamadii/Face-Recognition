@@ -1,4 +1,6 @@
 using System.Threading.Channels;
+using System.Diagnostics;
+using FaceRecognition.App.Lifecycle;
 using FaceRecognition.App.Presentation;
 using FaceRecognition.Core.Interfaces;
 using FaceRecognition.Core.Models;
@@ -26,6 +28,8 @@ public partial class MainForm : Form
     private readonly LbphTrainingService trainingService;
     private readonly LbphRecognitionService recognitionService;
     private readonly CancellationTokenSource formLifetimeCancellation = new();
+    private readonly ActiveOperationRegistry activeOperations = new();
+    private readonly LatestOperationTracker sourceOperations = new();
     private readonly object cameraPipelineLock = new();
     private ApplicationState applicationState = ApplicationState.Idle;
     private Channel<PreviewFrame>? cameraFrameChannel;
@@ -81,6 +85,12 @@ public partial class MainForm : Form
     protected override async void OnShown(EventArgs e)
     {
         base.OnShown(e);
+        using ActiveOperationRegistry.OperationLease? operation = activeOperations.TryBegin("dataset-refresh");
+        if (operation is null)
+        {
+            return;
+        }
+
         await RefreshDatasetViewAsync();
     }
 
@@ -113,6 +123,12 @@ public partial class MainForm : Form
     private async void DatasetNavigationButton_Click(object? sender, EventArgs e)
     {
         ShowSection(ApplicationSection.Dataset);
+        using ActiveOperationRegistry.OperationLease? operation = activeOperations.TryBegin("dataset-refresh");
+        if (operation is null)
+        {
+            return;
+        }
+
         await RefreshDatasetViewAsync();
     }
 
@@ -126,16 +142,25 @@ public partial class MainForm : Form
             return;
         }
 
+        using ActiveOperationRegistry.OperationLease? operation = activeOperations.TryBegin("camera-start");
+        if (operation is null)
+        {
+            return;
+        }
+
         ApplicationMode previousMode = applicationState.Mode;
+        long sourceTicket = sourceOperations.Begin();
         ApplyApplicationState(applicationState.TransitionTo(ApplicationMode.CameraStarting));
         SetFeedback("Kamera başlatılıyor. Cihaz erişimi bekleniyor.", FeedbackTone.Information);
-        StartCameraDetectionPipeline();
+        StartCameraDetectionPipeline(sourceTicket);
 
         try
         {
             await cameraService.StartAsync(DefaultCameraIndex, formLifetimeCancellation.Token);
-            if (shutdownInProgress)
+            if (shutdownInProgress || !sourceOperations.IsCurrent(sourceTicket))
             {
+                await cameraService.StopAsync();
+                await StopCameraDetectionPipelineAsync();
                 return;
             }
 
@@ -163,30 +188,55 @@ public partial class MainForm : Form
         }
         catch (CameraException exception)
         {
+            RecordDiagnostic(exception);
             await StopCameraDetectionPipelineAsync();
+            if (shutdownInProgress || !sourceOperations.IsCurrent(sourceTicket))
+            {
+                return;
+            }
+
             EnterFaultedState(GetCameraErrorMessage(exception));
         }
         catch (Exception exception)
         {
+            RecordDiagnostic(exception);
             await StopCameraDetectionPipelineAsync();
+            if (shutdownInProgress || !sourceOperations.IsCurrent(sourceTicket))
+            {
+                return;
+            }
+
             EnterFaultedState($"Kamera başlatılamadı: {exception.Message}");
         }
     }
 
     private async void StopCameraButton_Click(object? sender, EventArgs e)
     {
+        using ActiveOperationRegistry.OperationLease? operation = activeOperations.TryBegin("camera-stop");
+        if (operation is null)
+        {
+            return;
+        }
+
         try
         {
             await StopCameraAsync(showFeedback: true);
         }
         catch (Exception exception)
         {
+            RecordDiagnostic(exception);
             EnterFaultedState($"Kamera durdurulamadı: {exception.Message}");
         }
     }
 
     private async void SelectImageButton_Click(object? sender, EventArgs e)
     {
+        using ActiveOperationRegistry.OperationLease? operation = activeOperations.TryBegin("image-load");
+        if (operation is null)
+        {
+            return;
+        }
+
         using var dialog = new OpenFileDialog
         {
             AddExtension = true,
@@ -203,6 +253,7 @@ public partial class MainForm : Form
             return;
         }
 
+        long sourceTicket = sourceOperations.Begin();
         ApplyApplicationState(applicationState.TransitionTo(ApplicationMode.ImageLoading));
         SetFeedback("Görüntü yükleniyor ve yerel olarak yüz bölgeleri aranıyor.", FeedbackTone.Information);
 
@@ -213,7 +264,7 @@ public partial class MainForm : Form
             FaceDetectionResult detection = await faceDetectionService.DetectAsync(frame, cancellationToken);
             ProcessedFrame processed = await AnalyzeFrameAsync(detection, cancellationToken);
 
-            if (shutdownInProgress)
+            if (shutdownInProgress || !sourceOperations.IsCurrent(sourceTicket))
             {
                 processed.Bitmap.Dispose();
                 return;
@@ -234,20 +285,24 @@ public partial class MainForm : Form
         }
         catch (ImageLoadException exception)
         {
+            RecordDiagnostic(exception);
             EnterFaultedState(GetImageErrorMessage(exception));
         }
         catch (FaceDetectionException exception)
         {
+            RecordDiagnostic(exception);
             EnterFaultedState(GetFaceDetectionErrorMessage(exception));
         }
         catch (Exception exception)
         {
+            RecordDiagnostic(exception);
             EnterFaultedState($"Görüntü işlenemedi: {exception.Message}");
         }
     }
 
     private void ClearPreviewButton_Click(object? sender, EventArgs e)
     {
+        sourceOperations.Invalidate();
         ReplacePreviewImage(null);
         ResetRecognitionDisplay();
 
@@ -295,7 +350,7 @@ public partial class MainForm : Form
         }
     }
 
-    private void StartCameraDetectionPipeline()
+    private void StartCameraDetectionPipeline(long sourceTicket)
     {
         lock (cameraPipelineLock)
         {
@@ -315,13 +370,14 @@ public partial class MainForm : Form
             cameraFrameChannel = channel;
             cameraDetectionCancellation = cancellation;
             cameraDetectionTask = Task.Run(
-                () => ProcessCameraFramesAsync(channel.Reader, cancellation.Token),
+                () => ProcessCameraFramesAsync(channel.Reader, sourceTicket, cancellation.Token),
                 CancellationToken.None);
         }
     }
 
     private async Task ProcessCameraFramesAsync(
         ChannelReader<PreviewFrame> reader,
+        long sourceTicket,
         CancellationToken cancellationToken)
     {
         try
@@ -332,7 +388,7 @@ public partial class MainForm : Form
                     .DetectAsync(frame, cancellationToken)
                     .ConfigureAwait(false);
                 ProcessedFrame processed = await AnalyzeFrameAsync(detection, cancellationToken).ConfigureAwait(false);
-                await ApplyCameraDetectionAsync(processed, cancellationToken)
+                await ApplyCameraDetectionAsync(processed, sourceTicket, cancellationToken)
                     .ConfigureAwait(false);
             }
         }
@@ -355,11 +411,10 @@ public partial class MainForm : Form
 
     private Task ApplyCameraDetectionAsync(
         ProcessedFrame processed,
+        long sourceTicket,
         CancellationToken cancellationToken)
     {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        CancellationTokenRegistration registration = cancellationToken.Register(
-            () => completion.TrySetCanceled(cancellationToken));
 
         try
         {
@@ -369,6 +424,7 @@ public partial class MainForm : Form
                 {
                     if (cancellationToken.IsCancellationRequested ||
                         shutdownInProgress ||
+                        !sourceOperations.IsCurrent(sourceTicket) ||
                         applicationState.Mode is not (ApplicationMode.CameraStarting or ApplicationMode.CameraActive))
                     {
                         processed.Bitmap.Dispose();
@@ -385,15 +441,10 @@ public partial class MainForm : Form
                     processed.Bitmap.Dispose();
                     completion.TrySetException(exception);
                 }
-                finally
-                {
-                    registration.Dispose();
-                }
             });
         }
         catch (InvalidOperationException exception)
         {
-            registration.Dispose();
             processed.Bitmap.Dispose();
             completion.TrySetException(exception);
         }
@@ -420,6 +471,13 @@ public partial class MainForm : Form
 
     private async Task HandleFaceDetectionFaultAsync(FaceDetectionException exception)
     {
+        RecordDiagnostic(exception);
+        using ActiveOperationRegistry.OperationLease? operation = activeOperations.TryBegin("camera-fault");
+        if (operation is null)
+        {
+            return;
+        }
+
         await cameraService.StopAsync();
         await StopCameraDetectionPipelineAsync();
         ReplacePreviewImage(null);
@@ -433,6 +491,13 @@ public partial class MainForm : Form
 
     private async Task HandleCameraFaultAsync(CameraException exception)
     {
+        RecordDiagnostic(exception);
+        using ActiveOperationRegistry.OperationLease? operation = activeOperations.TryBegin("camera-fault");
+        if (operation is null)
+        {
+            return;
+        }
+
         await cameraService.StopAsync();
         await StopCameraDetectionPipelineAsync();
         ReplacePreviewImage(null);
@@ -446,6 +511,7 @@ public partial class MainForm : Form
 
     private async Task StopCameraAsync(bool showFeedback)
     {
+        sourceOperations.Invalidate();
         try
         {
             await cameraService.StopAsync();
@@ -509,45 +575,61 @@ public partial class MainForm : Form
 
     private async Task CompleteShutdownAsync()
     {
-        formLifetimeCancellation.Cancel();
-
         try
         {
-            await StopCameraAsync(showFeedback: false);
-        }
-        finally
-        {
-            cameraService.FrameReady -= CameraService_FrameReady;
-            cameraService.Faulted -= CameraService_Faulted;
+            sourceOperations.Invalidate();
+            formLifetimeCancellation.Cancel();
+            await activeOperations.StopAcceptingAndWaitAsync();
 
             try
             {
-                await cameraService.DisposeAsync();
+                await StopCameraAsync(showFeedback: false);
             }
             finally
             {
+                cameraService.FrameReady -= CameraService_FrameReady;
+                cameraService.Faulted -= CameraService_Faulted;
+
                 try
                 {
-                    await recognitionService.DisposeAsync();
+                    await cameraService.DisposeAsync();
                 }
                 finally
                 {
                     try
                     {
-                        await faceDetectionService.DisposeAsync();
+                        await recognitionService.DisposeAsync();
                     }
                     finally
                     {
-                        formLifetimeCancellation.Dispose();
-                        ReplacePreviewImage(null);
-                        shutdownComplete = true;
-                        if (!IsDisposed && IsHandleCreated)
+                        try
                         {
-                            BeginInvoke(Close);
+                            await faceDetectionService.DisposeAsync();
+                        }
+                        finally
+                        {
+                            try
+                            {
+                                await datasetStore.DisposeAsync();
+                            }
+                            finally
+                            {
+                                formLifetimeCancellation.Dispose();
+                                ReplacePreviewImage(null);
+                                shutdownComplete = true;
+                                if (!IsDisposed && IsHandleCreated)
+                                {
+                                    BeginInvoke(Close);
+                                }
+                            }
                         }
                     }
                 }
             }
+        }
+        catch (Exception exception)
+        {
+            RecordDiagnostic(exception);
         }
     }
 
@@ -561,6 +643,8 @@ public partial class MainForm : Form
 
         ApplyApplicationState(applicationState.TransitionTo(ApplicationMode.Faulted, message));
     }
+
+    private static void RecordDiagnostic(Exception exception) => Debug.WriteLine(exception);
 
     private void ApplyApplicationState(ApplicationState state)
     {
@@ -616,11 +700,11 @@ public partial class MainForm : Form
             ApplicationSection.Dataset => (
                 "GÖNÜLLÜ YEREL ÖRNEKLER",
                 "Veri Seti",
-                "Örnek yönetimi ve LBPH eğitimi PR #04 kapsamında eklenecek."),
+                "Açık onaylı örnekleri yönetin; LBPH modelini tamamen yerel olarak eğitin veya silin."),
             ApplicationSection.Settings => (
                 "UYGULAMA BİLGİLERİ",
                 "Ayarlar",
-                "Kamera, model ve yerel depolama seçenekleri sonraki aşamalarda eklenecek."),
+                "Kamera, Haar algılama, LBPH ve yerel depolama durumu uygulama içinde görünür tutulur."),
             _ => throw new ArgumentOutOfRangeException(nameof(section), section, null),
         };
     }
@@ -706,6 +790,8 @@ public partial class MainForm : Form
 
     private static string GetCameraErrorMessage(CameraException exception) => exception.Kind switch
     {
+        CameraFailureKind.InvalidIndex =>
+            "Kamera dizini geçersiz. Sıfır veya daha büyük bir cihaz dizini seçin.",
         CameraFailureKind.OpenFailed =>
             "Kamera açılamadı. Cihaz kullanımda, devre dışı veya erişim izni kapalı olabilir.",
         CameraFailureKind.FrameReadFailed =>
