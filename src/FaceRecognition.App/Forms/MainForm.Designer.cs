@@ -58,14 +58,14 @@ partial class MainForm
         recognitionPanel = CreateRecognitionPage();
         datasetPanel = CreatePlaceholderPage(
             "Veri Seti ve Eğitim",
-            "PLANLANDI — PR #04",
-            "Gönüllü yerel örneklerin eklenmesi, doğrulanması, silinmesi ve LBPH model eğitimi bu aşamada uygulanmamıştır.",
-            "Yalnızca bilgilendirilmiş gönüllülerden alınan örnekler kullanılacak ve tüm veriler cihazda tutulacaktır.");
+            "YEREL — AÇIK ONAY GEREKLİ",
+            "Gönüllü etiket, örnek, eğitim ve silme işlemleri yalnızca Veri Seti görünümündeki açık kullanıcı eylemleriyle çalışır.",
+            "Yalnızca bilgilendirilmiş gönüllülerden alınan örnekler kullanılmalı ve tüm veriler cihazda tutulmalıdır.");
         settingsPanel = CreatePlaceholderPage(
-            "Kamera ve Model Ayarları",
-            "PLANLANDI — SONRAKİ AŞAMALAR",
-            "Kamera seçimi, model bilgisi, tanıma eşikleri ve yerel depolama yönetimi özellikleri henüz kullanılabilir değildir.",
-            "Uygulama bulut bağlantısı kurmaz. Biyometrik örnekler ve eğitilmiş modeller Git dışında, yerel olarak saklanacaktır.");
+            "Kamera ve Model Bilgileri",
+            "YEREL — DENEYSEL DEMO",
+            "Kamera 0 yalnızca görünür kullanıcı eylemiyle açılır. Haar algılama ve LBPH tanıma tamamen yerel çalışır; örnek ve model yönetimi Veri Seti görünümündedir.",
+            "Bulut bağlantısı yoktur. Örnekler ve modeller Git dışında yerel saklanır; sonuçlar kimlik doğrulaması değildir.");
 
         SuspendLayout();
 
@@ -468,7 +468,7 @@ partial class MainForm
 
         Panel resultNotice = CreateInformationCard(
             "Sonuçları anlama",
-            "Yeşil çerçeveler yalnızca deneysel yüz algılama bölgeleridir. Kimlik modeli henüz yoktur; gelecekteki LBPH değeri olasılık veya doğrulanmış kimlik değildir.");
+            "Yeşil çerçeveler yalnızca deneysel yüz algılama bölgeleridir. Model hazır olduğunda gösterilen etiket deneysel tahmindir; LBPH uzaklığı olasılık veya doğrulanmış kimlik değildir.");
 
         column.Controls.Add(metrics, 0, 0);
         column.Controls.Add(resultNotice, 0, 1);
