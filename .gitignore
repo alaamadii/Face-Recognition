@@ -41,6 +41,9 @@ local-data/*
 # Authentic screenshots are added deliberately during PR #06
 docs/screenshots/*
 !docs/screenshots/README.md
+!docs/screenshots/recognition-idle.png
+!docs/screenshots/dataset-empty.png
+!docs/screenshots/settings-local-processing.png
 
 # OS files
 .DS_Store
