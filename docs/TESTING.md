@@ -250,7 +250,7 @@ isolated temporary directories only.
 | Two-person recognition | **Not run** |
 | Unknown-person rejection | **Not run** |
 | Camera recognition | **Not run** |
-| GitHub Actions | Pending until PR #05 is opened |
+| GitHub Actions | Passed on Windows x64: [run 46368328068](https://github.com/alaamadii/Face-Recognition/actions/runs/46368328068) |
 
 The visible check did not activate a camera, select a photograph, train a model,
 or create a screenshot. It proves only foreground UI responsiveness, control

@@ -419,10 +419,11 @@ PR #5 passed final-head CI and was merged into `main` on 2026-11-29 as commit
 - **Objective:** harden cancellation, duplicate/stale work, shutdown ordering,
   native disposal, dataset consistency, model replacement, and actionable error
   recovery without adding product scope.
-- **Pull request:** Pending until validated commits are pushed.
+- **Pull request:** [#6](https://github.com/alaamadii/Face-Recognition/pull/6)
 - **Commits:**
   - `c161ac4600f3ba65856bc726f9e44212945324b2` — lifecycle coordination, storage/model safety, and truthful error recovery
   - `0a5e3e1eb3ea89d8516e770248d8485787649119` — cancellation, duplicate/stale work, serialization, and disposal tests
+  - `7517041d7f44ed237076a3dfa9f012a7d831ff75` — requirements, architecture, privacy, usage, and local validation evidence
 
 ### Implemented changes
 
@@ -483,7 +484,7 @@ closed cleanly, and left `local-data` with zero generated entries.
 | Two-person recognition | Not run |
 | Unknown-person rejection | Not run |
 | Camera recognition | Not run |
-| GitHub Actions | Pending until PR #05 is opened |
+| GitHub Actions | Passed: [run 46368328068](https://github.com/alaamadii/Face-Recognition/actions/runs/46368328068), Windows x64 implementation/documentation head completed successfully |
 
 ### Scope deliberately deferred
 
