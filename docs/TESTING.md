@@ -276,6 +276,7 @@ No result is inferred from a prior phase.
 | Clean-checkout Core tests | Passed: 45, failed: 0, skipped: 0 |
 | Clean-checkout integration tests | Passed: 49, failed: 0, skipped: 0 |
 | Clean-checkout Git status/diff | Clean |
+| GitHub Actions submission head | Passed on Windows x64: run 46375758321 for commit `583d91b` |
 | Real Release launch | Passed |
 | Navigation | Recognition, Dataset, and Settings passed through Windows accessibility APIs |
 | Keyboard accessibility | Eight enabled keyboard-focusable controls discovered in the idle Recognition view |

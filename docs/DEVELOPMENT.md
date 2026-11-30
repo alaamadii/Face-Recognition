@@ -506,6 +506,7 @@ PR #6 passed final-head CI and was merged into `main` on 2026-11-30 as commit
   privacy-safe Release screenshots, perform a final non-biometric acceptance
   check, and prepare submission evidence without claiming unrun hardware or
   real-person results.
+- **Pull request:** [#7](https://github.com/alaamadii/Face-Recognition/pull/7)
 
 ### Implementation audit
 
@@ -559,3 +560,8 @@ The first clean-checkout restore attempt could not query NuGet vulnerability
 metadata because the sandbox denied network access. The same pinned restore was
 rerun with permitted NuGet access and passed; no dependency or warning policy
 was changed.
+
+GitHub Actions run
+[46375758321](https://github.com/alaamadii/Face-Recognition/actions/runs/46375758321)
+passed restore, formatting, Release build, and tests on Windows x64 for commit
+`583d91b4afeaee76be9a9a4ef692fd7f3dcd2c65`.

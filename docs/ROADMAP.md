@@ -11,7 +11,7 @@ only after implementation, relevant documentation, local validation, and CI.
 | PR #03 | `feat/face-detection` | Reviewed Haar asset, all-face detection, rectangles, no-face handling | PR #02 | Complete: PR #4 merged; real-face/multi-face visual acceptance remains pending |
 | PR #04 | `feat/face-recognition` | Voluntary dataset management, LBPH training, labels, distance, Unknown, deletion | PR #03 | Complete: PR #5 merged; consented real-person acceptance not run |
 | PR #05 | `fix/quality-and-errors` | Edge cases, disposal, responsiveness, privacy and acceptance testing | PR #04 | Complete: PR #6 merged as `3072dd1`; hardware/real-person checks Not run |
-| PR #06 | `docs/final-submission` | Authentic screenshots, final evidence, explanation and submission review | PR #05 | In progress: final documentation/screenshots complete locally; final-head CI pending |
+| PR #06 | `docs/final-submission` | Authentic screenshots, final evidence, explanation and submission review | PR #05 | In review: PR #7; CI run 46375758321 passed on submission head; hardware/real-person checks Not run |
 
 ## Milestone gates
 
