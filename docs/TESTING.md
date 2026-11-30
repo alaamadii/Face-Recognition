@@ -26,8 +26,8 @@ Current coverage verifies:
 - valid image-loading transitions and immutable preview-frame copying;
 - supported extensions plus empty and oversized image rejection.
 
-Later Core tests will cover label validation, settings bounds, prediction
-interpretation, unknown handling, and storage result semantics.
+Core tests also cover label validation, training prerequisites, prediction
+interpretation, Unknown handling, and immutable result semantics.
 
 PR #03 Core tests additionally verify valid face-region construction, safe
 intersection with image bounds (including integer-overflow inputs), rejection
@@ -65,7 +65,7 @@ deletion, complete reset, zero/multiple-face enrollment rejection, LBPH
 training/save/load, label mapping, Known/Unknown results, missing/corrupt model,
 cancellation, and known/unknown overlay drawing.
 
-## Planned scenario matrix
+## Final scenario matrix
 
 | Scenario | Method | Phase |
 |---|---|---|
@@ -77,7 +77,7 @@ cancellation, and known/unknown overlay drawing.
 | Missing/invalid cascade | Integration tests passed | PR #03 |
 | Too few labels/samples | Core + storage integration | PR #04 |
 | Missing/corrupt trained model | integration | PR #04/#05 |
-| Known, unknown, ambiguous observations | algorithm tests + consented manual evaluation | PR #04/#05 |
+| Known, unknown, ambiguous observations | Synthetic algorithm tests passed; consented manual evaluation Not run | PR #04/#06 |
 | UI responsiveness/cancellation | manual and service-level tests | PR #05 |
 | Local sample/model deletion | temporary-directory integration + manual UI | PR #04/#05 |
 | Git privacy exclusions | repository review | Every PR |
@@ -255,3 +255,47 @@ isolated temporary directories only.
 The visible check did not activate a camera, select a photograph, train a model,
 or create a screenshot. It proves only foreground UI responsiveness, control
 availability, clean close, and absence of generated private state.
+
+## PR #06 final local evidence
+
+Validated on 2026-11-30 using Windows 10.0.22631 x64 and .NET SDK 10.0.402.
+No result is inferred from a prior phase.
+
+| Check | Result |
+|---|---|
+| Working-tree restore | Passed; all projects up to date |
+| Working-tree format verification | Passed; exit code 0 |
+| Working-tree Release build | Passed; 0 warnings, 0 errors |
+| Working-tree Core tests | Passed: 45, failed: 0, skipped: 0 |
+| Working-tree integration tests | Passed: 49, failed: 0, skipped: 0 |
+| Official Haar checksum/native LBPH | Included in the passing integration suite |
+| Working-tree git diff check | Passed |
+| Clean-checkout restore | Passed after NuGet network access was permitted |
+| Clean-checkout format verification | Passed; exit code 0 |
+| Clean-checkout Release build | Passed; 0 warnings, 0 errors |
+| Clean-checkout Core tests | Passed: 45, failed: 0, skipped: 0 |
+| Clean-checkout integration tests | Passed: 49, failed: 0, skipped: 0 |
+| Clean-checkout Git status/diff | Clean |
+| GitHub Actions submission head | Passed on Windows x64: run 46375758321 for commit `583d91b` |
+| Real Release launch | Passed |
+| Navigation | Recognition, Dataset, and Settings passed through Windows accessibility APIs |
+| Keyboard accessibility | Eight enabled keyboard-focusable controls discovered in the idle Recognition view |
+| Responsive layout | Configured logical minimum requested; Windows reported its DPI-adjusted supported minimum, and 1400 × 900 passed |
+| Truthful initial state | Passed: stopped camera, zero regions, no label/distance, unavailable model, no preview |
+| Clean close | Passed; process exited normally |
+| Generated private state | Zero entries before and after visible checks |
+| Reset confirmation dialog | **Not run manually**; Windows input isolation blocked safe automation; isolated reset/deletion tests remain passed |
+| Authentic screenshots | Three unedited application-window captures reviewed; no private/biometric or desktop content |
+| Successful physical-camera preview | **Not run** |
+| Repeated physical-camera start/stop | **Not run** |
+| Positive real-face detection | **Not run** |
+| Real multi-face detection | **Not run** |
+| Real-person enrollment | **Not run** |
+| Two-person recognition | **Not run** |
+| Unknown-person rejection | **Not run** |
+| Camera recognition | **Not run** |
+| Threshold evaluation | **Not run** |
+
+The screenshots and visible checks prove launch/presentation behavior only.
+Automated generated-pattern tests prove implementation wiring only. Neither is
+real-person accuracy evidence.

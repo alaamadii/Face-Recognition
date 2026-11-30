@@ -6,10 +6,10 @@ Face Recognition Studio is a local Windows desktop demonstration for YMH219.
 It will display camera or image input, detect and mark faces, and predict labels
 from a small voluntary local dataset. It is not a production biometric system.
 
-PR #05 hardens the implemented local pipeline with duplicate-operation guards,
-stale-result rejection, cancellation-aware shutdown, retry-safe deletion, and
-deterministic disposal. Status values below distinguish implementation,
-automated evidence, manual evidence, planned work, and hardware-dependent checks.
+The final implementation includes duplicate-operation guards, stale-result
+rejection, cancellation-aware shutdown, retry-safe deletion, and deterministic
+disposal. Status values distinguish automated evidence, manual evidence,
+hardware-dependent checks, and checks that remain unverified.
 
 ## 2. Actors and scenarios
 
@@ -30,13 +30,13 @@ in the foreground.
 
 | ID | Requirement | Acceptance criterion | Current status |
 |---|---|---|---|
-| FR-001 | Display a webcam frame or selected image in a PictureBox. | Foreground preview visibly matches the chosen source. | Implemented PR #02; image decoding automated; physical preview acceptance pending |
-| FR-002 | Detect every visible face and draw rectangles. | A verified image with multiple faces shows one rectangle per detected face. | Implemented PR #03; multiple returned regions automated; real multi-face visual acceptance not run |
-| FR-003 | Recognize at least two voluntary labels. | A locally trained model accepts two valid classes and produces experimental predictions. | Implemented and synthetic-test verified PR #04; real two-person acceptance not run |
+| FR-001 | Display a webcam frame or selected image in a PictureBox. | Foreground preview visibly matches the chosen source. | Implemented and automated-test verified for generated images; physical-camera preview hardware-dependent and Not run |
+| FR-002 | Detect every visible face and draw rectangles. | A verified image with multiple faces shows one rectangle per detected face. | Implemented and automated-test verified for returned regions/overlays; real-face and real multi-face visual acceptance Not run |
+| FR-003 | Recognize at least two voluntary labels. | A locally trained model accepts two valid classes and produces experimental predictions. | Implemented and synthetic-pattern automated-test verified; real two-person acceptance Not run |
 | FR-004 | Display predicted label and score where available. | Each prediction shows a label and LBPH distance clearly identified as distance. | Implemented PR #04; per-face overlays plus single/multiple summaries |
-| FR-005 | Provide Camera Start. | User action opens an available camera once and shows active state. | Implemented and service-tested PR #02; successful physical open pending |
-| FR-006 | Provide Camera Stop. | Stop ends capture and releases native resources without closing the app. | Implemented and lifecycle/disposal-tested through PR #05; hardware repetition pending |
-| FR-007 | Provide Select Image. | Supported image selection stops conflicting capture and displays the image. | Implemented and integration-tested PR #02; interactive display acceptance pending |
+| FR-005 | Provide Camera Start. | User action opens an available camera once and shows active state. | Implemented and service-test verified; successful physical open hardware-dependent and Not run |
+| FR-006 | Provide Camera Stop. | Stop ends capture and releases native resources without closing the app. | Implemented and lifecycle/disposal-test verified; repeated hardware stop Not run |
+| FR-007 | Provide Select Image. | Supported image selection stops conflicting capture and displays the image. | Implemented and integration-test verified; final interactive file-dialog display Not run |
 | FR-008 | Show understandable camera/model errors. | Missing/busy camera and missing/invalid model produce actionable feedback without a crash. | Typed camera/image/cascade/dataset/LBPH failures and Turkish recovery messages implemented and tested through PR #05 |
 | FR-009 | Use a C# OpenCV library. | Full OpenCvSharp Windows runtime loads in an automated smoke test. | Implemented; camera, decoding, cascade, and LBPH binding tests use OpenCvSharp |
 | FR-010 | Use Windows Forms and PictureBox. | Application is WinForms; the recognition screen uses PictureBox. | Implemented and manually verified PR #01 |
@@ -81,10 +81,10 @@ in the foreground.
 
 ## 7. Traceability matrix
 
-| Requirement | Planned implementation | Verification evidence |
+| Requirement | Implemented component | Verification evidence |
 |---|---|---|
-| FR-001, FR-005–007, FR-011 | MainForm, CameraService, ImageService | PR #02 Core/integration tests; manual unavailable-camera recovery; live hardware/image display pending |
-| FR-002 | FaceDetectionService and overlay renderer | PR #03 region/clamping, real-cascade no-face, checksum, and overlay tests; real-face visual checks pending |
+| FR-001, FR-005–007, FR-011 | MainForm, CameraService, ImageService | PR #02 Core/integration tests; manual unavailable-camera recovery; live hardware/image display Not run |
+| FR-002 | FaceDetectionService and overlay renderer | PR #03 region/clamping, real-cascade no-face, checksum, and overlay tests; real-face visual checks Not run |
 | FR-003, FR-004 | DatasetStore, LbphTrainingService, LbphRecognitionService | PR #04 generated-pattern tests; consented manual acceptance not run |
 | FR-008 | Service result/error mapping, retained diagnostic exceptions, and Turkish UI feedback | PRs #02–#05 negative tests |
 | FR-009 | Infrastructure package and native smoke test | `OpenCvRuntimeCompatibilityTests` |
@@ -190,3 +190,44 @@ in the foreground.
 - A visible non-camera check confirms responsive navigation, Dataset controls,
   clean close, and zero private local-data entries. Physical-camera and
   consented real-person acceptance remain not run.
+
+## 14. PR #06 final requirement classification
+
+Classification date: 2026-11-30. “Automated-test verified” refers to local
+camera-free/synthetic validation, not recognition-quality evidence.
+
+| Requirement | Final classification |
+|---|---|
+| FR-001 | Implemented and automated-test verified for image payload/display wiring; physical camera hardware-dependent and Not run |
+| FR-002 | Implemented and automated-test verified for cascade/no-face, multiple regions, clamping, and overlays; positive real-face acceptance Not run |
+| FR-003 | Implemented and synthetic-pattern automated-test verified; real two-person recognition Not run |
+| FR-004 | Implemented and automated-test verified for per-face label/Unknown and raw LBPH distance presentation |
+| FR-005 | Implemented and automated service-test verified; successful physical open Not run |
+| FR-006 | Implemented and automated lifecycle/disposal-test verified; repeated hardware stop Not run |
+| FR-007 | Implemented and automated decoder/integration-test verified; final interactive selected-image display Not run |
+| FR-008 | Implemented and automated-test verified; unavailable-camera recovery was also manually verified in PR #02 |
+| FR-009 | Implemented and automated native compatibility-test verified |
+| FR-010 | Implemented and manually verified in the real Release window |
+| FR-011 | Implemented and automated/manual unavailable-camera recovery verified |
+| FR-012 | Implemented and automated storage/enrollment-test verified; real-person enrollment Not run |
+| FR-013 | Implemented and automated deletion/reset-test verified; final confirmation dialog not manually verified due input isolation |
+| FR-014 | Implemented and automated concurrency/stale-result-test verified |
+| NFR-001 | Implemented and automated bounded/cancellation-test verified; non-camera UI manually responsive; hardware responsiveness Not run |
+| NFR-002 | Implemented and automated disposal-test verified; repeated physical-camera disposal Not run |
+| NFR-003 | Implemented and Release-build verified |
+| NFR-004 | Implemented and source/project-reference audit verified |
+| NFR-005 | Implemented; prior PR final-head Windows CI verified, PR #06 final-head CI must still pass |
+| NFR-006 | Implemented and automated negative-path verified; screenshots/privacy review found no disclosure |
+| NFR-007 | Implemented and file inspection verified |
+| NFR-008 | Implemented and final documentation audit verified |
+| SEC-001 | Implemented; visible user action and stopped initial state manually verified; successful hardware activation Not run |
+| SEC-002 | Implemented; ignore probes, Git status, local-data, and screenshot review verified |
+| SEC-003 | Implemented in UI/documentation; use with real volunteers Not run |
+| SEC-004 | Implemented and automated deletion/reset verified; final confirmation dialog manual check Not run |
+| SEC-005 | Implemented and repository scope/source audit verified |
+| SEC-006 | Implemented and UI/documentation/screenshot review verified |
+| SEC-007 | Implemented as an intentional product-scope exclusion and documentation control |
+
+No requirement is classified as not applicable. The product intentionally
+excludes attendance, employee management, database, cloud, telemetry,
+surveillance, scraping, access control, and production identity verification.

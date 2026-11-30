@@ -1,6 +1,6 @@
 # Submission Checklist
 
-Status is truthful as of PR #05 local validation. `[ ]` means incomplete or unverified; `[x]`
+Status is truthful as of PR #06 local validation on 2026-11-30. `[ ]` means incomplete or unverified; `[x]`
 means supported by repository evidence.
 
 ## Professor requirements
@@ -50,6 +50,11 @@ means supported by repository evidence.
 - [x] Repeated stop and active-operation shutdown disposal tested without hardware
 - [x] PR #01 interface navigation/resizing/keyboard behavior validated
 - [x] Local data deletion/reset validated in isolated temporary directories
+- [ ] Final visible reset-confirmation interaction (Windows input isolation blocked safe automation)
+- [ ] Successful physical-camera preview and repeated hardware start/stop
+- [ ] Positive real-face and real multi-face detection
+- [ ] Real-person enrollment, two-person recognition, and Unknown-person rejection
+- [ ] Camera recognition and threshold-quality evaluation
 
 ## Privacy and documentation
 
@@ -57,10 +62,10 @@ means supported by repository evidence.
 - [x] Consent, local-only storage, limitations, and prohibited uses documented
 - [x] LBPH output documented as distance, not probability
 - [x] Required initial technical documents created
-- [x] Planned and implemented functionality distinguished
+- [x] Implemented, automated, manual, hardware-dependent, and Not run evidence distinguished
 - [x] Official Haar asset source, tag, embedded notice, and SHA-256 recorded and tested
-- [ ] At least two authentic consent-safe screenshots
-- [ ] Final README reflects completed behavior
+- [x] Three authentic consent-safe Release-window screenshots reviewed
+- [x] Final README reflects completed behavior and remaining Not run checks
 
 ## Repository and identity
 
@@ -73,19 +78,19 @@ means supported by repository evidence.
 - [x] PR #02 CI confirmed on its implementation/documentation head
 - [x] PR #03 opened and implementation/documentation-head CI confirmed
 - [x] PR #04 merged after final-head CI
-- [x] PR #05 opened and implementation/documentation-head CI confirmed
-- [ ] All later phase PRs reviewed
-- [ ] Meaningful final commit history reviewed
+- [x] PR #05 merged after final-head CI
+- [ ] PR #06 reviewed and final-head CI confirmed
+- [x] Meaningful phase commit history reviewed
 - [x] Student name: Alaa Madi
 - [ ] Student number: Not yet provided
 - [ ] Repository license decision made by owner
 
 ## Final hand-in
 
-- [ ] Clean clone builds using documented instructions
-- [ ] Application runs on the submission machine
-- [ ] Requirement traceability matches actual evidence
-- [ ] Known limitations can be explained
-- [ ] Student can explain architecture, detection vs recognition, LBPH distance,
+- [x] Clean temporary checkout restore/format/Release build/tests passed
+- [x] Application runs on the submission machine in a non-biometric check
+- [x] Requirement traceability matches actual evidence
+- [x] Known limitations are documented for explanation
+- [x] Documentation covers architecture, detection vs recognition, LBPH distance,
       state transitions, disposal, and privacy choices
 - [ ] Final GitHub URL and required submission artifacts delivered

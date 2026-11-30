@@ -31,12 +31,12 @@
 
 ## ADR-003 — Haar cascade plus LBPH
 
-- **Status:** Partially accepted; Haar implemented, LBPH and thresholds pending
+- **Status:** Accepted and implemented; real-person threshold evaluation Not run
 - **Context:** The assignment needs understandable offline detection and basic
   recognition for a small voluntary dataset.
 - **Alternatives:** DNN detector/embedding model; Eigenfaces/Fisherfaces; Haar +
   LBPH.
-- **Decision:** Use Haar frontal-face detection and plan LBPH recognition.
+- **Decision:** Use Haar frontal-face detection and local LBPH recognition.
 - **Rationale:** Both are available in the selected OpenCV runtime, run locally
   on CPU, and are appropriate for an educational demonstration.
 - **Consequences:** Accuracy is limited; normalization and unknown thresholds
@@ -202,3 +202,18 @@
   running concurrently. Dataset mutations wait for training. Physical camera
   drivers can still have platform-specific blocking behavior, so repeated
   hardware shutdown remains a separately recorded manual check.
+
+## ADR-015 — Public screenshots use truthful empty states
+
+- **Status:** Accepted
+- **Context:** Final submission evidence needs authentic application images, but
+  recognition-success captures would require private biometric data and could
+  overstate unperformed hardware/accuracy checks.
+- **Decision:** Commit unedited Release-window captures of Recognition idle,
+  empty Dataset, and local-processing information views only.
+- **Rationale:** These images prove real UI presentation without retaining a
+  face, volunteer label, path, secret, notification, or unrelated desktop
+  content.
+- **Consequences:** Screenshots are not camera, detection, recognition, or
+  accuracy evidence. Such evidence remains Not run until separately authorized
+  hardware and informed-consent conditions are satisfied.

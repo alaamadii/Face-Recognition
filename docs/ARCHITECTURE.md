@@ -232,3 +232,21 @@ The architecture applies dependency inversion at the native boundary, immutable
 result/state models, explicit state transitions, and deterministic disposal.
 There is no database, mediator, event bus, generic repository, or elaborate DI
 container because the application does not need them.
+
+## 10. Final boundary and ownership audit
+
+Reviewed on 2026-11-30. Project references still point App and Infrastructure
+toward Core only. Core contains no WinForms, System.Drawing, OpenCvSharp,
+filesystem, JSON, path, or native dependency. Nullable reference types,
+implicit usings, deterministic builds, and warnings-as-errors remain enabled.
+
+Camera, image, detection, training, and recognition work remains asynchronous.
+App marshals presentation updates to the UI thread, rejects duplicate/stale
+operations, and awaits active operations before disposal. Recognition/model
+failure preserves Haar detection. Dataset paths are generated and containment
+checked below local-data; display labels never become paths; mutations
+invalidate the model; selected-label deletion and complete reset remain
+available.
+
+This audit establishes implementation structure and ownership, not physical
+camera behavior, real-person recognition quality, or threshold quality.

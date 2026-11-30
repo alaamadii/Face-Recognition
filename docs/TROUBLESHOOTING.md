@@ -125,3 +125,19 @@ threshold to make one private example appear successful.
 Confirm the committed `global.json`, package lock/pins, x64 target, clean Release
 build, format check, and absence of machine-local files. CI intentionally has no
 camera and no private dataset.
+
+## A manual check cannot control a confirmation dialog
+
+Windows input isolation, elevation differences, or the secure desktop can block
+UI automation even when the foreground application is responsive. Do not
+disable Windows security or confirm destructive deletion merely to satisfy an
+automation script. Record the interaction as Not run, use a normal visible
+human check when authorized, and keep isolated deletion/reset tests as separate
+implementation evidence.
+
+## A screenshot contains desktop or personal content
+
+Do not commit it. Re-capture the real Release application window only, using an
+idle or empty state with no face, volunteer label, personal path, notification,
+or secret. Review the complete PNG before staging it. Never edit successful
+recognition values into a submission image.
